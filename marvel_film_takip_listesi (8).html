@@ -1,0 +1,3684 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Marvel Film Takip Listesi</title>
+
+  <!-- PWA & Mobile App Meta Tags -->
+  <meta name="description" content="İkiniz için canlı senkronize, kart ve Excel görünümlü Marvel film takip ve puanlama uygulaması." />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Marvel Takip" />
+
+  <!-- Dynamic Favicon, Apple Touch Icon & Web Manifest (populated cleanly via JS) -->
+  <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e23636'/%3E%3Cpath d='M16 48V16h9l7 15 7-15h9v32h-8V29l-6 13h-4l-6-13v19z' fill='white'/%3E%3C/svg%3E" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            obsidian: '#0b0d12',
+            surface: '#151923',
+            surfaceHover: '#1d2331',
+            borderSubtle: '#252b3b',
+            marvelRed: '#e23636'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom Styles for Cards, Backdrop Art, Excel Spreadsheet & Live Sync Effects -->
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #11060b;
+      color: #f3f4f6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(ellipse 90% 55% at 15% -5%, rgba(226, 54, 54, 0.34), transparent 62%),
+        radial-gradient(ellipse 80% 55% at 88% 8%, rgba(29, 78, 216, 0.24), transparent 58%),
+        radial-gradient(ellipse 75% 50% at 75% 85%, rgba(185, 28, 28, 0.22), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 18% 92%, rgba(245, 158, 11, 0.12), transparent 55%),
+        linear-gradient(155deg, #210710 0%, #0d1226 42%, #18060d 76%, #0b1021 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Classic Marvel Comic Halftone Dots & Subtle Cinematic Diagonal Beams */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.045) 1.15px, transparent 1.15px),
+        repeating-linear-gradient(
+          -28deg,
+          rgba(226, 54, 54, 0.045) 0px,
+          rgba(226, 54, 54, 0.045) 2px,
+          transparent 2px,
+          transparent 48px
+        );
+      background-size: 20px 20px, 100% 100%;
+      mask-image: radial-gradient(ellipse 95% 85% at 50% 45%, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.25));
+      -webkit-mask-image: radial-gradient(ellipse 95% 85% at 50% 45%, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.25));
+    }
+
+    /* Edge Vignette for Cinematic Depth */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(circle at 50% 35%, transparent 45%, rgba(8, 3, 7, 0.62) 100%);
+    }
+
+    /* Global Glassmorphism Tint Matching Marvel Crimson-Navy Canvas */
+    .bg-surface {
+      background-color: rgba(20, 14, 27, 0.78) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .bg-obsidian {
+      background-color: rgba(11, 8, 17, 0.8) !important;
+    }
+
+    .border-borderSubtle {
+      border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    /* Marvel Global Wallpaper Layer */
+    .marvel-bg-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .marvel-bg-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0.16;
+      filter: saturate(1.18) contrast(1.08);
+      mix-blend-mode: screen;
+    }
+
+    .marvel-bg-emblem {
+      position: fixed;
+      right: -120px;
+      bottom: -120px;
+      width: min(56vw, 560px);
+      height: min(56vw, 560px);
+      opacity: 0.06;
+      color: #ef4444;
+      pointer-events: none;
+    }
+
+    .marvel-bg-watermark {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(-10deg);
+      font-weight: 900;
+      font-size: clamp(6rem, 22vw, 21rem);
+      letter-spacing: -0.05em;
+      color: rgba(226, 54, 54, 0.045);
+      user-select: none;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* Marvel Header Badge */
+    .marvel-badge {
+      background: linear-gradient(135deg, #e23636 0%, #991b1b 100%);
+      box-shadow: 0 6px 26px rgba(226, 54, 54, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      letter-spacing: -0.04em;
+    }
+
+    /* Movie Card States */
+    .movie-card {
+      position: relative;
+      overflow: hidden;
+      background-color: rgba(21, 14, 28, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-left: 4px solid rgba(226, 54, 54, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background-color 0.24s ease, border-color 0.24s ease, transform 0.16s ease, box-shadow 0.24s ease;
+    }
+
+    .movie-card:hover {
+      background-color: rgba(31, 18, 36, 0.9);
+      border-color: rgba(255, 255, 255, 0.22);
+      border-left-color: #ef4444;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), 0 0 18px rgba(226, 54, 54, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .movie-card:focus-visible {
+      outline: 2px solid #e23636;
+      outline-offset: 2px;
+    }
+
+    .movie-card.is-watched {
+      background-color: rgba(11, 44, 34, 0.78);
+      border-color: rgba(16, 185, 129, 0.45);
+      border-left: 4px solid #10b981;
+      box-shadow: 0 6px 24px rgba(16, 185, 129, 0.14);
+    }
+
+    .movie-card.is-watched:hover {
+      background-color: rgba(13, 56, 42, 0.86);
+      border-color: rgba(52, 211, 153, 0.6);
+      border-left-color: #34d399;
+    }
+
+    .movie-card.is-watched .movie-title {
+      color: #a7f3d0;
+      text-decoration: line-through;
+      text-decoration-color: rgba(52, 211, 153, 0.65);
+    }
+
+    .movie-card.is-watched .movie-subtitle {
+      color: rgba(167, 243, 208, 0.72);
+    }
+
+    .movie-card.is-watched .seq-badge {
+      background-color: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .movie-card .watched-pill {
+      opacity: 0;
+      transform: scale(0.9);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .movie-card.is-watched .watched-pill {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Animated Checkbox Circle */
+    .check-circle {
+      border: 2px solid #475569;
+      background-color: rgba(11, 13, 18, 0.75);
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .movie-card:hover .check-circle {
+      border-color: #94a3b8;
+    }
+
+    .movie-card.is-watched .check-circle {
+      background-color: #10b981;
+      border-color: #10b981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+      transform: scale(1.04);
+    }
+
+    .check-svg {
+      opacity: 0;
+      transform: scale(0.4) rotate(-18deg);
+      transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .movie-card.is-watched .check-svg {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    /* Sticky Column Header in Card View */
+    .sticky-col-header {
+      background-color: rgba(20, 12, 24, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    /* Translucent Movie Backdrop Art Layer (Transparent Left → Opaque Right) */
+    .movie-art-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .movie-art-fade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(20, 13, 27, 0.96) 0%,
+        rgba(20, 13, 27, 0.86) 36%,
+        rgba(20, 13, 27, 0.42) 64%,
+        rgba(20, 13, 27, 0.08) 100%
+      );
+      z-index: 2;
+    }
+
+    .movie-card.is-watched .movie-art-fade {
+      background: linear-gradient(
+        90deg,
+        rgba(8, 36, 28, 0.96) 0%,
+        rgba(8, 36, 28, 0.84) 36%,
+        rgba(16, 185, 129, 0.28) 66%,
+        rgba(16, 185, 129, 0.08) 100%
+      );
+    }
+
+    .movie-art-svg {
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-8deg);
+      width: 152px;
+      height: 152px;
+      opacity: 0.22;
+      z-index: 1;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .movie-card:hover .movie-art-svg {
+      opacity: 0.34;
+      transform: translateY(-50%) rotate(-3deg) scale(1.06);
+    }
+
+    .movie-poster-bg {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 78%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 16%;
+      opacity: 0.86;
+      filter: saturate(1.12) contrast(1.05);
+      z-index: 1;
+      mask-image: linear-gradient(
+        to left,
+        rgba(0, 0, 0, 1) 0%,
+        rgba(0, 0, 0, 0.94) 34%,
+        rgba(0, 0, 0, 0.62) 60%,
+        rgba(0, 0, 0, 0.16) 82%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      -webkit-mask-image: linear-gradient(
+        to left,
+        rgba(0, 0, 0, 1) 0%,
+        rgba(0, 0, 0, 0.94) 34%,
+        rgba(0, 0, 0, 0.62) 60%,
+        rgba(0, 0, 0, 0.16) 82%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      transition: opacity 0.28s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 640px) {
+      .movie-poster-bg {
+        width: 62%;
+      }
+    }
+
+    .movie-card:hover .movie-poster-bg {
+      opacity: 0.98;
+      transform: scale(1.03);
+    }
+
+    .movie-card.has-hero-photo .movie-art-svg {
+      opacity: 0.08;
+    }
+
+    .movie-card.is-watched .movie-poster-bg {
+      filter: saturate(0.95) brightness(0.96);
+    }
+
+    .movie-card .rating-select,
+    .movie-card [data-detail-movie] {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Up Next Hero Banner Fade */
+    .upnext-banner-bg {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 68%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 15%;
+      opacity: 0.78;
+      pointer-events: none;
+      mask-image: linear-gradient(
+        to left,
+        rgba(0, 0, 0, 1) 0%,
+        rgba(0, 0, 0, 0.85) 36%,
+        rgba(0, 0, 0, 0.35) 70%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      -webkit-mask-image: linear-gradient(
+        to left,
+        rgba(0, 0, 0, 1) 0%,
+        rgba(0, 0, 0, 0.85) 36%,
+        rgba(0, 0, 0, 0.35) 70%,
+        rgba(0, 0, 0, 0) 100%
+      );
+    }
+
+    .art-disabled .movie-art-layer,
+    .art-disabled .mini-art-thumb-img,
+    .art-disabled .upnext-banner-bg {
+      display: none !important;
+    }
+
+    .mini-art-thumb {
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Excel / Spreadsheet Table View */
+    .excel-wrapper {
+      background-color: rgba(18, 13, 25, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 1rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    .excel-table {
+      width: 100%;
+      min-width: 900px;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.8125rem;
+    }
+
+    .excel-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background-color: rgba(34, 11, 20, 0.96);
+      border-bottom: 2px solid rgba(226, 54, 54, 0.4);
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 0.65rem 0.6rem;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #d1d5db;
+      white-space: nowrap;
+    }
+
+    .excel-table tbody td {
+      border-bottom: 1px solid #202636;
+      border-right: 1px solid #1d2230;
+      padding: 0.45rem 0.55rem;
+      vertical-align: middle;
+    }
+
+    .excel-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .excel-table tbody tr:nth-child(even) {
+      background-color: rgba(255, 255, 255, 0.015);
+    }
+
+    .excel-row:hover {
+      background-color: rgba(54, 63, 86, 0.28) !important;
+    }
+
+    .excel-row.is-watched {
+      background-color: rgba(16, 185, 129, 0.12) !important;
+    }
+
+    .excel-row.is-watched td:first-child {
+      box-shadow: inset 3px 0 0 #10b981;
+    }
+
+    .excel-row.is-watched .excel-title {
+      color: #a7f3d0;
+      text-decoration: line-through;
+      text-decoration-color: rgba(52, 211, 153, 0.6);
+    }
+
+    .excel-phase-row td {
+      background-color: #0d111a !important;
+      border-bottom: 1px solid #2c3448 !important;
+      border-right: none !important;
+      padding: 0.55rem 0.75rem !important;
+    }
+
+    .excel-cell-input {
+      background-color: transparent;
+      border: 1px solid transparent;
+      border-radius: 0.45rem;
+      color: #e5e7eb;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .excel-cell-input:hover {
+      border-color: #363f56;
+      background-color: rgba(11, 13, 18, 0.45);
+    }
+
+    .excel-cell-input:focus {
+      outline: none;
+      border-color: #e23636;
+      background-color: #0b0d12;
+    }
+
+    .excel-date-input::-webkit-calendar-picker-indicator {
+      filter: invert(0.75);
+      cursor: pointer;
+    }
+
+    /* Live Remote Update Flash Animation */
+    @keyframes remoteFlashAnim {
+      0% {
+        box-shadow: inset 0 0 0 2px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.35);
+      }
+      50% {
+        box-shadow: inset 0 0 0 2px #34d399, 0 0 14px rgba(52, 211, 153, 0.25);
+      }
+      100% {
+        box-shadow: inset 0 0 0 0 transparent, 0 0 0 transparent;
+      }
+    }
+
+    .remote-flash {
+      animation: remoteFlashAnim 1.7s ease-out;
+    }
+
+    /* Modal Fade / Scale Animation */
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .modal-animate {
+      animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Progress Bar Shimmer */
+    .progress-fill {
+      background: linear-gradient(90deg, #059669 0%, #10b981 55%, #34d399 100%);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Subtle Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0d12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #252b3b;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #363f56;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-100">
+
+  <!-- CINEMATIC MARVEL GLOBAL BACKGROUND LAYER -->
+  <div class="marvel-bg-shell" aria-hidden="true">
+    <img
+      src="https://images.wallpapersden.com/image/download/captain-america-shield-wallpapers_aG5uaWmUmZqaraWkpJRmbmdlrWZlbWU.jpg"
+      alt=""
+      class="marvel-bg-photo"
+      onerror="this.style.display='none'"
+    />
+    <span class="marvel-bg-watermark">MARVEL</span>
+    <svg viewBox="0 0 200 200" class="marvel-bg-emblem" fill="none" stroke="currentColor">
+      <circle cx="100" cy="100" r="88" stroke-width="10" />
+      <circle cx="100" cy="100" r="64" stroke-width="8" />
+      <circle cx="100" cy="100" r="40" stroke-width="6" />
+      <polygon points="100,66 109,90 134,90 114,105 122,129 100,114 78,129 86,105 66,90 91,90" fill="currentColor" stroke="none" />
+    </svg>
+  </div>
+
+  <!-- Main Wrapper -->
+  <div class="relative z-10 max-w-[1160px] mx-auto px-3.5 sm:px-6 py-5 sm:py-9 pb-14">
+
+    <!-- 1. HEADER & ACTIONS -->
+    <header class="mb-4 sm:mb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-3 mb-2">
+          <span class="marvel-badge inline-flex items-center justify-center px-3 py-1 rounded-lg font-black text-white text-xl sm:text-2xl uppercase select-none">
+            MARVEL
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Film Takip Listesi
+          </h1>
+        </div>
+        <p class="text-xs sm:text-sm text-gray-400">
+          İzlediklerine tıkla, işaretlensin; ister kart ister Excel tablosuyla aynı anda canlı puanlayın.
+        </p>
+      </div>
+
+      <!-- Header Buttons: Install App, CSV, JSON Backup, Import, Reset -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="installAppBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-marvelRed to-rose-600 hover:from-red-500 hover:to-rose-500 shadow-lg shadow-red-950/50 border border-red-400/30 transition-all"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+            <path d="M12 18h.01" />
+            <path d="M12 7v6" />
+            <path d="m9.5 10.5 2.5 2.5 2.5-2.5" />
+          </svg>
+          <span id="installAppBtnText">Uygulama İndir</span>
+        </button>
+
+        <button
+          id="exportCsvBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-600/80 border border-emerald-500/30 transition-colors"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M3 9h18" />
+            <path d="M3 15h18" />
+            <path d="M9 3v18" />
+          </svg>
+          Excel (CSV)
+        </button>
+
+        <button
+          id="exportBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white bg-surface hover:bg-surfaceHover border border-borderSubtle transition-colors"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" x2="12" y1="15" y2="3" />
+          </svg>
+          Yedekle
+        </button>
+
+        <button
+          id="importBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white bg-surface hover:bg-surfaceHover border border-borderSubtle transition-colors"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" x2="12" y1="3" y2="15" />
+          </svg>
+          İçe Aktar
+        </button>
+        <input id="importFileInput" type="file" accept="application/json,.json" class="hidden" />
+
+        <button
+          id="resetBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-600/80 border border-rose-500/30 transition-colors"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          </svg>
+          Sıfırla
+        </button>
+      </div>
+    </header>
+
+    <!-- 1B. LIVE SYNC & ACTIVE IDENTITY BAR -->
+    <section id="syncBar" class="mb-5 bg-surface/90 border border-borderSubtle rounded-2xl px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-md">
+      <div class="flex flex-wrap items-center gap-2.5 text-xs">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-obsidian border border-borderSubtle font-semibold text-gray-200">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="syncText">Bağlanıyor...</span>
+        </span>
+        <span id="presenceText" class="text-gray-400 font-medium"></span>
+        <button
+          id="copyUserIdBtn"
+          type="button"
+          title="Oturum ID kopyala"
+          class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-obsidian/80 hover:bg-surfaceHover border border-borderSubtle/80 text-[10px] text-gray-400 font-mono break-all transition-colors"
+        >
+          <span>Oturum:</span>
+          <span id="fullUserIdDisplay" class="text-gray-300">—</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Şu an düzenleyen:</span>
+        <div class="inline-flex bg-obsidian p-0.5 rounded-xl border border-borderSubtle">
+          <button
+            id="identityP1Btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+          >
+            Ulaş
+          </button>
+          <button
+            id="identityP2Btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+          >
+            Manitam
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DASHBOARD: PROGRESS + UP NEXT + COUPLE STATS -->
+    <section class="mb-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Progress Card -->
+      <div class="lg:col-span-7 bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col justify-between">
+        <div>
+          <div class="flex items-end justify-between gap-2 mb-3">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-0.5">İlerleme Durumu</p>
+              <div class="flex items-baseline gap-2.5">
+                <span id="progressCount" class="text-2xl sm:text-3xl font-black text-white">0 / 39</span>
+                <span class="text-xs sm:text-sm font-medium text-gray-400">film izlendi</span>
+              </div>
+            </div>
+            <span id="progressPercent" class="text-xl sm:text-2xl font-black text-emerald-400">%0</span>
+          </div>
+
+          <!-- Bar -->
+          <div class="w-full h-3 bg-obsidian rounded-full overflow-hidden border border-borderSubtle/70 mb-4">
+            <div id="progressBarFill" class="progress-fill h-full rounded-full" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-2 gap-3 text-xs">
+          <div class="bg-obsidian/80 border border-borderSubtle/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-gray-400 font-medium">Kalan Film</span>
+            <span id="remainingCount" class="text-sm font-extrabold text-white">39</span>
+          </div>
+          <div class="bg-obsidian/80 border border-borderSubtle/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-gray-400 font-medium">İzleme Süresi</span>
+            <span id="watchedHours" class="text-sm font-extrabold text-emerald-300">0 sa 0 dk</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Up Next Card -->
+      <div id="upNextCard" class="lg:col-span-5 relative overflow-hidden bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col justify-between">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Couple Rating Analytics Row -->
+      <div class="lg:col-span-12 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-3.5 sm:p-4">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span id="statName1Label" class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 truncate">Ulaş Ortalaması</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="statAvg1" class="text-xl sm:text-2xl font-black text-white">—</span>
+            <span id="statCount1" class="text-[11px] text-gray-400">0 puan</span>
+          </div>
+        </div>
+
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-3.5 sm:p-4">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span id="statName2Label" class="text-[11px] font-bold uppercase tracking-wider text-amber-300 truncate">Manitam Ortalaması</span>
+            <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="statAvg2" class="text-xl sm:text-2xl font-black text-white">—</span>
+            <span id="statCount2" class="text-[11px] text-gray-400">0 puan</span>
+          </div>
+        </div>
+
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-3.5 sm:p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-1">Ortak Favori &amp; Uyum</p>
+          <p id="statTopCommon" class="text-sm font-extrabold text-white truncate">—</p>
+          <p id="statTopCommonSub" class="text-[11px] text-gray-400 mt-0.5 truncate">Henüz ortak puan yok</p>
+        </div>
+
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-3.5 sm:p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-rose-300 mb-1">En Büyük Fikir Ayrılığı</p>
+          <p id="statMaxDiff" class="text-sm font-extrabold text-white truncate">—</p>
+          <p id="statMaxDiffSub" class="text-[11px] text-gray-400 mt-0.5 truncate">Henüz ortak puan yok</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CONTROLS: TABS, SEARCH, FILTERS, VIEW MODE, ART & SORT -->
+    <section class="mb-4 bg-surface border border-borderSubtle rounded-2xl p-3.5 sm:p-4 shadow-md space-y-3">
+      <!-- Top Row: Tabs + Search -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Universe Tabs -->
+        <div class="inline-flex bg-obsidian p-1 rounded-xl border border-borderSubtle self-start w-full sm:w-auto">
+          <button
+            id="tabMcu"
+            type="button"
+            class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all"
+          >
+            Ana Evren (MCU)
+          </button>
+          <button
+            id="tabExtra"
+            type="button"
+            class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all"
+          >
+            Ekstra / Çoklu Evren
+          </button>
+        </div>
+
+        <!-- Search Box -->
+        <div class="relative w-full md:w-72">
+          <svg class="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Film, yıl veya not ara..."
+            class="w-full bg-obsidian border border-borderSubtle focus:border-marvelRed rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-gray-100 placeholder-gray-500 outline-none transition-colors"
+          />
+        </div>
+      </div>
+
+      <!-- Bottom Row: Filter Pills + View Switcher + Art Toggle + Sort -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-2 border-t border-borderSubtle/70">
+        <!-- Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-filter="all" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors">Tümü</button>
+          <button type="button" data-filter="unwatched" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors">İzlenmedi</button>
+          <button type="button" data-filter="watched" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors">İzlendi</button>
+          <button type="button" data-filter="rated" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors">Puanlandı</button>
+          <button type="button" data-filter="unrated" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors">Puansız</button>
+        </div>
+
+        <!-- View Mode, Backdrop Art Toggle & Sort -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="inline-flex bg-obsidian p-1 rounded-xl border border-borderSubtle" role="group" aria-label="Görünüm modu">
+            <button
+              id="viewCardsBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="7" height="7" x="3" y="3" rx="1" />
+                <rect width="7" height="7" x="14" y="3" rx="1" />
+                <rect width="7" height="7" x="14" y="14" rx="1" />
+                <rect width="7" height="7" x="3" y="14" rx="1" />
+              </svg>
+              Kart
+            </button>
+            <button
+              id="viewExcelBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="M3 9h18" />
+                <path d="M3 15h18" />
+                <path d="M9 3v18" />
+              </svg>
+              Excel
+            </button>
+          </div>
+
+          <div class="inline-flex bg-obsidian p-1 rounded-xl border border-borderSubtle" role="group" aria-label="Arka plan görsel modu">
+            <button
+              id="artModeHeroBtn"
+              type="button"
+              title="Süperkahraman portrelerini arka planda göster"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all"
+            >
+              Kahraman
+            </button>
+            <button
+              id="artModePosterBtn"
+              type="button"
+              title="Film afişlerini arka planda göster"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all"
+            >
+              Afiş
+            </button>
+            <button
+              id="artModeOffBtn"
+              type="button"
+              title="Arka plan görsellerini kapat"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all"
+            >
+              Yok
+            </button>
+          </div>
+
+          <label for="sortSelect" class="text-xs font-semibold text-gray-400">Sırala:</label>
+          <select
+            id="sortSelect"
+            class="rating-select bg-obsidian border border-borderSubtle hover:border-gray-500 rounded-xl px-3 py-2 text-xs font-semibold text-gray-100 cursor-pointer"
+          >
+            <option value="release">Çıkış Sırası (Faz Gruplu)</option>
+            <option value="chrono">Kronolojik Sıra</option>
+            <option value="avg_desc">En Yüksek Ortalama</option>
+            <option value="p1_desc" id="sortOptP1">Ulaş'a Göre</option>
+            <option value="p2_desc" id="sortOptP2">Manitam'a Göre</option>
+            <option value="diff_desc">En Büyük Puan Farkı</option>
+            <option value="date_desc">En Son İzlenenler</option>
+            <option value="year_asc">Yıla Göre (Eski→Yeni)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. STICKY REVIEWER COLUMN HEADER (Card View Only) -->
+    <div id="columnHeaderBar" class="sticky top-2 z-20 mb-3 sticky-col-header border border-borderSubtle rounded-xl px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 shadow-lg">
+      <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+        Film Listesi (İzlemek için karta dokun)
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <span class="hidden sm:inline-block w-9 text-center text-[10px] font-bold uppercase tracking-wider text-gray-500">Not</span>
+        <button
+          type="button"
+          data-edit-name="p1"
+          title="İsmi düzenlemek için tıkla"
+          class="w-[74px] sm:w-[86px] inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 transition-colors"
+        >
+          <span id="colName1" class="truncate">Ulaş</span>
+          <svg class="w-3 h-3 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-edit-name="p2"
+          title="İsmi düzenlemek için tıkla"
+          class="w-[74px] sm:w-[86px] inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-[11px] font-bold text-amber-300 transition-colors"
+        >
+          <span id="colName2" class="truncate">Manitam</span>
+          <svg class="w-3 h-3 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. MOVIE LIST CONTAINER (Card View or Excel View) -->
+    <main id="movieListContainer" class="space-y-6"></main>
+
+    <!-- Footer -->
+    <footer class="mt-10 text-center text-xs text-gray-500 space-y-1">
+      <p>İpucu: Puan sütun başlıklarındaki isimlere tıklayarak kendi adlarınızı güncelleyebilirsiniz.</p>
+      <p>Excel (CSV) ile tabloyu dışa aktarabilir, JSON Yedekle/İçe Aktar ile dilediğiniz an yedek alabilirsiniz.</p>
+    </footer>
+  </div>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-surface border border-emerald-500/40 shadow-2xl text-xs sm:text-sm font-semibold text-white max-w-[92vw]">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toastText" class="truncate"></span>
+  </div>
+
+  <!-- EDIT REVIEWER NAME MODAL -->
+  <div id="nameModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+    <div class="modal-animate bg-surface border border-borderSubtle rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl">
+      <h2 id="nameModalTitle" class="text-lg font-extrabold text-white mb-1">Puanlayan İsmini Düzenle</h2>
+      <p class="text-xs text-gray-400 mb-4">En fazla 20 karakter girebilirsin.</p>
+      <input
+        id="nameModalInput"
+        type="text"
+        maxlength="20"
+        placeholder="İsim yazın..."
+        class="w-full bg-obsidian border border-borderSubtle focus:border-marvelRed rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white outline-none mb-5"
+      />
+      <div class="flex justify-end gap-2">
+        <button id="cancelNameBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-300 bg-obsidian hover:bg-surfaceHover border border-borderSubtle transition-colors">
+          Vazgeç
+        </button>
+        <button id="saveNameBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 transition-colors">
+          Kaydet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET CONFIRMATION MODAL -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-animate bg-surface border border-borderSubtle rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+      <h2 id="resetModalTitle" class="text-lg font-extrabold text-white mb-2">İşaretleri ve Puanları Sıfırla</h2>
+      <p class="text-sm text-gray-300 mb-5">
+        İzlediğiniz filmleri, puanları ve ortak notları temizlemek istediğinize emin misiniz? Bu işlem geri alınamaz.
+      </p>
+      <div class="flex flex-col sm:flex-row justify-end gap-2">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-300 bg-obsidian hover:bg-surfaceHover border border-borderSubtle transition-colors">
+          Vazgeç
+        </button>
+        <button id="confirmResetTabBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-amber-200 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 transition-colors">
+          Sadece Bu Sekmeyi Sıfırla
+        </button>
+        <button id="confirmResetAllBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-marvelRed hover:bg-red-600 transition-colors">
+          Tümünü Sıfırla
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOVIE DETAIL / NOTE / POSTER MODAL -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-animate bg-surface border border-borderSubtle rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start gap-4 mb-5">
+        <div id="detailPosterWrap" class="w-20 h-28 rounded-xl border border-borderSubtle overflow-hidden shrink-0 flex items-center justify-center relative bg-obsidian">
+          <img
+            id="detailPosterPreview"
+            src=""
+            alt="Film afişi"
+            class="hidden w-full h-full object-cover"
+            onerror="this.onerror=null;this.src='https://placehold.co/160x240/151923/e23636?text=Afis';"
+          />
+          <div id="detailPosterFallback" class="w-full h-full flex items-center justify-center"></div>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h2 id="detailModalTitle" class="text-lg font-extrabold text-white leading-snug">Film Detayı</h2>
+          <p id="detailModalSub" class="text-xs text-gray-400 mt-1"></p>
+          <p id="detailUpdatedInfo" class="text-[11px] text-sky-400/90 mt-2"></p>
+        </div>
+        <button id="closeDetailXBtn" type="button" aria-label="Kapat" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-surfaceHover transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="detailDateInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">İzlenme Tarihi</label>
+          <input
+            id="detailDateInput"
+            type="date"
+            class="excel-date-input w-full bg-obsidian border border-borderSubtle focus:border-marvelRed rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="detailNoteInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Ortak Not / Anı</label>
+          <textarea
+            id="detailNoteInput"
+            rows="3"
+            maxlength="280"
+            placeholder="Örn: Sinemada izledik, post-credit sahnesi şok etti..."
+            class="w-full bg-obsidian border border-borderSubtle focus:border-marvelRed rounded-xl px-3.5 py-2.5 text-sm text-white outline-none resize-none"
+          ></textarea>
+        </div>
+
+        <div>
+          <label for="detailPosterInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+            Özel Arka Plan / Afiş Bağlantısı <span class="normal-case font-normal text-gray-500">(İsteğe bağlı https:// URL)</span>
+          </label>
+          <input
+            id="detailPosterInput"
+            type="url"
+            placeholder="https://... (boş bırakırsan tema görseli görünür)"
+            class="w-full bg-obsidian border border-borderSubtle focus:border-marvelRed rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+          />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button id="cancelDetailBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-300 bg-obsidian hover:bg-surfaceHover border border-borderSubtle transition-colors">
+          Vazgeç
+        </button>
+        <button id="saveDetailBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 transition-colors">
+          Kaydet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTALL AS MOBILE APP (PWA) MODAL -->
+  <div id="installModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-animate bg-surface border border-borderSubtle rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl marvel-badge flex items-center justify-center font-black text-white text-2xl shrink-0">
+            M
+          </div>
+          <div>
+            <h2 id="installModalTitle" class="text-lg font-extrabold text-white leading-tight">Telefona Uygulama Gibi İndir</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Tam ekran ikon olarak ana ekranına ekle.</p>
+          </div>
+        </div>
+        <button id="closeInstallXBtn" type="button" aria-label="Kapat" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-surfaceHover transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Native Direct Install Prompt Button (shown when supported) -->
+      <div id="nativeInstallSection" class="hidden mb-4 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35">
+        <p class="text-xs font-semibold text-emerald-200 mb-2.5">Tarayıcın tek tıkla uygulama kurulumunu destekliyor!</p>
+        <button
+          id="triggerNativeInstallBtn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-colors shadow-lg shadow-emerald-950/50"
+        >
+          Şimdi Ana Ekrana Yükle
+        </button>
+      </div>
+
+      <!-- OS Tabs -->
+      <div class="inline-flex w-full bg-obsidian p-1 rounded-xl border border-borderSubtle mb-4">
+        <button id="osTabIos" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold transition-all bg-marvelRed text-white">
+          iPhone (Safari)
+        </button>
+        <button id="osTabAndroid" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold transition-all text-gray-400 hover:text-white">
+          Android (Chrome)
+        </button>
+      </div>
+
+      <!-- iOS Instructions -->
+      <ol id="iosGuide" class="space-y-3 text-xs sm:text-sm text-gray-200 mb-4">
+        <li class="flex items-start gap-2.5 bg-obsidian/70 border border-borderSubtle rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-marvelRed/25 text-red-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <span>Sayfayı <strong class="text-white">Safari</strong> ile aç (Chrome kullanıyorsan linki Safari'ye yapıştır).</span>
+        </li>
+        <li class="flex items-start gap-2.5 bg-obsidian/70 border border-borderSubtle rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-marvelRed/25 text-red-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <span>Alt ortadaki <strong class="text-white">Paylaş</strong> simgesine (yukarı oklu kare) dokun.</span>
+        </li>
+        <li class="flex items-start gap-2.5 bg-obsidian/70 border border-borderSubtle rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-marvelRed/25 text-red-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <span>Aşağı kaydırıp <strong class="text-white">"Ana Ekrana Ekle"</strong> seçeneğini seç ve sağ üstten <strong class="text-white">Ekle</strong>'ye bas.</span>
+        </li>
+      </ol>
+
+      <!-- Android Instructions -->
+      <ol id="androidGuide" class="hidden space-y-3 text-xs sm:text-sm text-gray-200 mb-4">
+        <li class="flex items-start gap-2.5 bg-obsidian/70 border border-borderSubtle rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-emerald-500/25 text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <span>Sayfayı <strong class="text-white">Google Chrome</strong> ile aç.</span>
+        </li>
+        <li class="flex items-start gap-2.5 bg-obsidian/70 border border-borderSubtle rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-emerald-500/25 text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <span>Sağ üst köşedeki <strong class="text-white">⋮ (Üç Nokta)</strong> menüsüne dokun.</span>
+        </li>
+        <li class="flex items-start gap-2.5 bg-obsidian/70 border border-borderSubtle rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-emerald-500/25 text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <span><strong class="text-white">"Uygulamayı yükle"</strong> veya <strong class="text-white">"Ana ekrana ekle"</strong> seçeneğine bas.</span>
+        </li>
+      </ol>
+
+      <!-- Extra Tip & Copy Link -->
+      <div class="bg-sky-500/10 border border-sky-500/25 rounded-xl p-3 text-[11px] text-sky-200/90 leading-relaxed mb-4">
+        <strong>Not:</strong> Sayfayı doğrudan önizleme penceresinden değil de kendi bağlantınızdan (paylaşım linki veya Netlify Drop / GitHub Pages gibi ücretsiz bir web adresinden) açarsanız telefon bunu gerçek bir tam ekran uygulama ikonu gibi kurar.
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <button
+          id="copyPageUrlBtn"
+          type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold text-gray-200 bg-obsidian hover:bg-surfaceHover border border-borderSubtle transition-colors"
+        >
+          Sayfa Bağlantısını Kopyala
+        </button>
+        <button
+          id="closeInstallBtn"
+          type="button"
+          class="py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-marvelRed hover:bg-red-600 transition-colors"
+        >
+          Tamam
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOUD SYNC SDK BRIDGE -->
+  <script type="module">
+    try {
+      const [{ initializeApp }, authMod, fsMod] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+      ]);
+      window.__MARVEL_CLOUD_SDK = {
+        initializeApp,
+        getAuth: authMod.getAuth,
+        signInAnonymously: authMod.signInAnonymously,
+        signInWithCustomToken: authMod.signInWithCustomToken,
+        onAuthStateChanged: authMod.onAuthStateChanged,
+        getFirestore: fsMod.getFirestore,
+        doc: fsMod.doc,
+        getDoc: fsMod.getDoc,
+        setDoc: fsMod.setDoc,
+        updateDoc: fsMod.updateDoc,
+        deleteDoc: fsMod.deleteDoc,
+        onSnapshot: fsMod.onSnapshot,
+        collection: fsMod.collection
+      };
+      window.dispatchEvent(new Event('marvel-cloud-sdk-ready'));
+    } catch (err) {
+      window.dispatchEvent(new CustomEvent('marvel-cloud-sdk-error', { detail: err }));
+    }
+  </script>
+
+  <!-- MAIN APPLICATION SCRIPT -->
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. MOVIE DATASETS (MCU PHASES 1-6 + EXTRA / MULTIVERSE)
+      // ============================================================
+      const MCU_MOVIES = [
+        // Phase 1
+        { seq: 1, chrono: 3, id: 'mcu-01', phase: 1, title: 'Iron Man', orig: 'Iron Man', year: 2008, runtime: 126 },
+        { seq: 2, chrono: 5, id: 'mcu-02', phase: 1, title: 'The Incredible Hulk', orig: 'The Incredible Hulk', year: 2008, runtime: 112 },
+        { seq: 3, chrono: 4, id: 'mcu-03', phase: 1, title: 'Iron Man 2', orig: 'Iron Man 2', year: 2010, runtime: 124 },
+        { seq: 4, chrono: 6, id: 'mcu-04', phase: 1, title: 'Thor', orig: 'Thor', year: 2011, runtime: 115 },
+        { seq: 5, chrono: 1, id: 'mcu-05', phase: 1, title: 'Kaptan Amerika: İlk Yenilmez', orig: 'Captain America: The First Avenger', year: 2011, runtime: 124, timeline: '1943–1945' },
+        { seq: 6, chrono: 7, id: 'mcu-06', phase: 1, title: 'Yenilmezler', orig: 'The Avengers', year: 2012, runtime: 143 },
+
+        // Phase 2
+        { seq: 7, chrono: 9, id: 'mcu-07', phase: 2, title: 'Iron Man 3', orig: 'Iron Man 3', year: 2013, runtime: 130 },
+        { seq: 8, chrono: 8, id: 'mcu-08', phase: 2, title: 'Thor: Karanlık Dünya', orig: 'Thor: The Dark World', year: 2013, runtime: 112 },
+        { seq: 9, chrono: 10, id: 'mcu-09', phase: 2, title: 'Kaptan Amerika: Kış Askeri', orig: 'Captain America: The Winter Soldier', year: 2014, runtime: 136 },
+        { seq: 10, chrono: 11, id: 'mcu-10', phase: 2, title: 'Galaksinin Koruyucuları', orig: 'Guardians of the Galaxy', year: 2014, runtime: 121 },
+        { seq: 11, chrono: 13, id: 'mcu-11', phase: 2, title: 'Yenilmezler: Ultron Çağı', orig: 'Avengers: Age of Ultron', year: 2015, runtime: 141 },
+        { seq: 12, chrono: 14, id: 'mcu-12', phase: 2, title: 'Ant-Man', orig: 'Ant-Man', year: 2015, runtime: 117 },
+
+        // Phase 3
+        { seq: 13, chrono: 15, id: 'mcu-13', phase: 3, title: 'Kaptan Amerika: Kahramanların Savaşı', orig: 'Captain America: Civil War', year: 2016, runtime: 147 },
+        { seq: 14, chrono: 19, id: 'mcu-14', phase: 3, title: 'Doktor Strange', orig: 'Doctor Strange', year: 2016, runtime: 115 },
+        { seq: 15, chrono: 12, id: 'mcu-15', phase: 3, title: 'Galaksinin Koruyucuları 2', orig: 'Guardians of the Galaxy Vol. 2', year: 2017, runtime: 136, timeline: '2014 Sonrası' },
+        { seq: 16, chrono: 18, id: 'mcu-16', phase: 3, title: 'Örümcek-Adam: Eve Dönüş', orig: 'Spider-Man: Homecoming', year: 2017, runtime: 133 },
+        { seq: 17, chrono: 20, id: 'mcu-17', phase: 3, title: 'Thor: Ragnarok', orig: 'Thor: Ragnarok', year: 2017, runtime: 130 },
+        { seq: 18, chrono: 17, id: 'mcu-18', phase: 3, title: 'Black Panther', orig: 'Black Panther', year: 2018, runtime: 134, timeline: 'Civil War Sonrası' },
+        { seq: 19, chrono: 22, id: 'mcu-19', phase: 3, title: 'Yenilmezler: Sonsuzluk Savaşı', orig: 'Avengers: Infinity War', year: 2018, runtime: 149 },
+        { seq: 20, chrono: 21, id: 'mcu-20', phase: 3, title: 'Ant-Man ve Wasp', orig: 'Ant-Man and the Wasp', year: 2018, runtime: 118, timeline: 'Sonsuzluk Öncesi' },
+        { seq: 21, chrono: 2, id: 'mcu-21', phase: 3, title: 'Captain Marvel', orig: 'Captain Marvel', year: 2019, runtime: 123, timeline: '1995' },
+        { seq: 22, chrono: 23, id: 'mcu-22', phase: 3, title: 'Avengers: Endgame', orig: 'Avengers: Endgame', year: 2019, runtime: 181 },
+        { seq: 23, chrono: 24, id: 'mcu-23', phase: 3, title: 'Örümcek-Adam: Evden Uzakta', orig: 'Spider-Man: Far From Home', year: 2019, runtime: 129 },
+
+        // Phase 4
+        { seq: 24, chrono: 16, id: 'mcu-24', phase: 4, title: 'Black Widow', orig: 'Black Widow', year: 2021, runtime: 134, timeline: '2016 (Civil War Sonrası)' },
+        { seq: 25, chrono: 25, id: 'mcu-25', phase: 4, title: 'Shang-Chi ve On Halka Efsanesi', orig: 'Shang-Chi and the Legend of the Ten Rings', year: 2021, runtime: 132 },
+        { seq: 26, chrono: 26, id: 'mcu-26', phase: 4, title: 'Eternals', orig: 'Eternals', year: 2021, runtime: 156 },
+        { seq: 27, chrono: 27, id: 'mcu-27', phase: 4, title: 'Örümcek-Adam: Eve Dönüş Yok', orig: 'Spider-Man: No Way Home', year: 2021, runtime: 148 },
+        { seq: 28, chrono: 28, id: 'mcu-28', phase: 4, title: 'Doktor Strange: Çoklu Evren Çılgınlığında', orig: 'Doctor Strange in the Multiverse of Madness', year: 2022, runtime: 126 },
+        { seq: 29, chrono: 29, id: 'mcu-29', phase: 4, title: 'Thor: Aşk ve Gök Gürültüsü', orig: 'Thor: Love and Thunder', year: 2022, runtime: 119 },
+        { seq: 30, chrono: 30, id: 'mcu-30', phase: 4, title: 'Black Panther: Yaşasın Wakanda', orig: 'Black Panther: Wakanda Forever', year: 2022, runtime: 161 },
+
+        // Phase 5
+        { seq: 31, chrono: 31, id: 'mcu-31', phase: 5, title: 'Ant-Man ve Wasp: Quantumania', orig: 'Ant-Man and the Wasp: Quantumania', year: 2023, runtime: 124 },
+        { seq: 32, chrono: 32, id: 'mcu-32', phase: 5, title: 'Galaksinin Koruyucuları 3', orig: 'Guardians of the Galaxy Vol. 3', year: 2023, runtime: 150 },
+        { seq: 33, chrono: 33, id: 'mcu-33', phase: 5, title: 'The Marvels', orig: 'The Marvels', year: 2023, runtime: 105 },
+        { seq: 34, chrono: 34, id: 'mcu-34', phase: 5, title: 'Deadpool & Wolverine', orig: 'Deadpool & Wolverine', year: 2024, runtime: 128 },
+        { seq: 35, chrono: 35, id: 'mcu-35', phase: 5, title: 'Kaptan Amerika: Cesur Yeni Dünya', orig: 'Captain America: Brave New World', year: 2025, runtime: 118 },
+        { seq: 36, chrono: 36, id: 'mcu-36', phase: 5, title: 'Thunderbolts*', orig: 'Thunderbolts*', year: 2025, runtime: 127 },
+
+        // Phase 6
+        { seq: 37, chrono: 37, id: 'mcu-37', phase: 6, title: 'Fantastik Dörtlü: İlk Adımlar', orig: 'The Fantastic Four: First Steps', year: 2025, runtime: 114 },
+        { seq: 38, chrono: 38, id: 'mcu-38', phase: 6, title: 'Örümcek-Adam: Yepyeni Bir Gün', orig: 'Spider-Man: Brand New Day', year: 2026, runtime: 145, tag: '2026' },
+        { seq: 39, chrono: 39, id: 'mcu-39', phase: 6, title: 'Avengers: Doomsday', orig: 'Avengers: Doomsday', year: 2026, runtime: 150, tag: '2026' }
+      ];
+
+      const EXTRA_MOVIES = [
+        { seq: 1, id: 'ext-01', title: 'Blade', orig: 'Blade', year: 1998, runtime: 120, tag: 'New Line' },
+        { seq: 2, id: 'ext-02', title: 'X-Men', orig: 'X-Men', year: 2000, runtime: 104, tag: 'Fox X-Men' },
+        { seq: 3, id: 'ext-03', title: 'Örümcek-Adam', orig: 'Spider-Man', year: 2002, runtime: 121, tag: 'Sony Raimi' },
+        { seq: 4, id: 'ext-04', title: 'X2: X-Men Birleşiyor', orig: 'X2: X-Men United', year: 2003, runtime: 134, tag: 'Fox X-Men' },
+        { seq: 5, id: 'ext-05', title: 'Örümcek-Adam 2', orig: 'Spider-Man 2', year: 2004, runtime: 127, tag: 'Sony Raimi' },
+        { seq: 6, id: 'ext-06', title: 'Fantastik Dörtlü', orig: 'Fantastic Four', year: 2005, runtime: 106, tag: 'Fox' },
+        { seq: 7, id: 'ext-07', title: 'X-Men: Son Direniş', orig: 'X-Men: The Last Stand', year: 2006, runtime: 104, tag: 'Fox X-Men' },
+        { seq: 8, id: 'ext-08', title: 'Örümcek-Adam 3', orig: 'Spider-Man 3', year: 2007, runtime: 139, tag: 'Sony Raimi' },
+        { seq: 9, id: 'ext-09', title: 'X-Men Başlangıç: Wolverine', orig: 'X-Men Origins: Wolverine', year: 2009, runtime: 107, tag: 'Fox X-Men' },
+        { seq: 10, id: 'ext-10', title: 'İnanılmaz Örümcek-Adam', orig: 'The Amazing Spider-Man', year: 2012, runtime: 136, tag: 'Sony Webb' },
+        { seq: 11, id: 'ext-11', title: 'İnanılmaz Örümcek-Adam 2', orig: 'The Amazing Spider-Man 2', year: 2014, runtime: 142, tag: 'Sony Webb' },
+        { seq: 12, id: 'ext-12', title: 'X-Men: Geçmiş Günler Gelecek', orig: 'X-Men: Days of Future Past', year: 2014, runtime: 132, tag: 'Fox X-Men' },
+        { seq: 13, id: 'ext-13', title: 'Deadpool', orig: 'Deadpool', year: 2016, runtime: 108, tag: 'Fox' },
+        { seq: 14, id: 'ext-14', title: 'Logan', orig: 'Logan', year: 2017, runtime: 137, tag: 'Fox X-Men' },
+        { seq: 15, id: 'ext-15', title: 'Deadpool 2', orig: 'Deadpool 2', year: 2018, runtime: 119, tag: 'Fox' },
+        { seq: 16, id: 'ext-16', title: 'Venom', orig: 'Venom', year: 2018, runtime: 112, tag: 'Sony SSU' },
+        { seq: 17, id: 'ext-17', title: 'Venom: Zehirli Öfke 2', orig: 'Venom: Let There Be Carnage', year: 2021, runtime: 97, tag: 'Sony SSU' },
+        { seq: 18, id: 'ext-18', title: 'Venom: Son Dans', orig: 'Venom: The Last Dance', year: 2024, runtime: 109, tag: 'Sony SSU' }
+      ];
+
+      const STORAGE_KEY = 'marvel_film_takip_v1';
+
+      // Rating choices: 10 down to 1 in 0.5 increments
+      const RATING_STEPS = [];
+      for (let v = 10; v >= 1; v -= 0.5) {
+        RATING_STEPS.push(v);
+      }
+
+      // Per-movie stylized color palettes & SVG motifs
+      const DEFAULT_ART = { c1: '#e23636', c2: '#334155', motif: 'avengers' };
+      const MOVIE_ART = {
+        'mcu-01': { c1: '#dc2626', c2: '#f59e0b', motif: 'arc' },
+        'mcu-02': { c1: '#16a34a', c2: '#14532d', motif: 'gamma' },
+        'mcu-03': { c1: '#b91c1c', c2: '#38bdf8', motif: 'arc' },
+        'mcu-04': { c1: '#38bdf8', c2: '#4f46e5', motif: 'hammer' },
+        'mcu-05': { c1: '#2563eb', c2: '#dc2626', motif: 'shield' },
+        'mcu-06': { c1: '#e23636', c2: '#eab308', motif: 'avengers' },
+        'mcu-07': { c1: '#ea580c', c2: '#facc15', motif: 'arc' },
+        'mcu-08': { c1: '#64748b', c2: '#0ea5e9', motif: 'hammer' },
+        'mcu-09': { c1: '#1d4ed8', c2: '#94a3b8', motif: 'shield' },
+        'mcu-10': { c1: '#a855f7', c2: '#f59e0b', motif: 'cosmic' },
+        'mcu-11': { c1: '#dc2626', c2: '#64748b', motif: 'avengers' },
+        'mcu-12': { c1: '#ef4444', c2: '#94a3b8', motif: 'quantum' },
+        'mcu-13': { c1: '#dc2626', c2: '#2563eb', motif: 'shield' },
+        'mcu-14': { c1: '#f97316', c2: '#06b6d4', motif: 'portal' },
+        'mcu-15': { c1: '#ec4899', c2: '#eab308', motif: 'cosmic' },
+        'mcu-16': { c1: '#ef4444', c2: '#1d4ed8', motif: 'web' },
+        'mcu-17': { c1: '#0ea5e9', c2: '#f59e0b', motif: 'hammer' },
+        'mcu-18': { c1: '#8b5cf6', c2: '#334155', motif: 'panther' },
+        'mcu-19': { c1: '#7c3aed', c2: '#f59e0b', motif: 'avengers' },
+        'mcu-20': { c1: '#f59e0b', c2: '#e11d48', motif: 'quantum' },
+        'mcu-21': { c1: '#2563eb', c2: '#facc15', motif: 'star' },
+        'mcu-22': { c1: '#a855f7', c2: '#eab308', motif: 'avengers' },
+        'mcu-23': { c1: '#dc2626', c2: '#0ea5e9', motif: 'web' },
+        'mcu-24': { c1: '#b91c1c', c2: '#475569', motif: 'hourglass' },
+        'mcu-25': { c1: '#f59e0b', c2: '#dc2626', motif: 'rings' },
+        'mcu-26': { c1: '#eab308', c2: '#4f46e5', motif: 'cosmic' },
+        'mcu-27': { c1: '#ef4444', c2: '#a855f7', motif: 'web' },
+        'mcu-28': { c1: '#dc2626', c2: '#f97316', motif: 'portal' },
+        'mcu-29': { c1: '#ec4899', c2: '#38bdf8', motif: 'hammer' },
+        'mcu-30': { c1: '#06b6d4', c2: '#7c3aed', motif: 'panther' },
+        'mcu-31': { c1: '#e11d48', c2: '#8b5cf6', motif: 'quantum' },
+        'mcu-32': { c1: '#3b82f6', c2: '#f97316', motif: 'cosmic' },
+        'mcu-33': { c1: '#0ea5e9', c2: '#ec4899', motif: 'star' },
+        'mcu-34': { c1: '#dc2626', c2: '#facc15', motif: 'katana' },
+        'mcu-35': { c1: '#1d4ed8', c2: '#dc2626', motif: 'shield' },
+        'mcu-36': { c1: '#64748b', c2: '#eab308', motif: 'star' },
+        'mcu-37': { c1: '#0ea5e9', c2: '#1d4ed8', motif: 'four' },
+        'mcu-38': { c1: '#ef4444', c2: '#2563eb', motif: 'web' },
+        'mcu-39': { c1: '#10b981', c2: '#eab308', motif: 'avengers' },
+        'ext-01': { c1: '#dc2626', c2: '#27272a', motif: 'blade' },
+        'ext-02': { c1: '#eab308', c2: '#1d4ed8', motif: 'x' },
+        'ext-03': { c1: '#dc2626', c2: '#2563eb', motif: 'web' },
+        'ext-04': { c1: '#2563eb', c2: '#eab308', motif: 'x' },
+        'ext-05': { c1: '#b91c1c', c2: '#1d4ed8', motif: 'web' },
+        'ext-06': { c1: '#0284c7', c2: '#334155', motif: 'four' },
+        'ext-07': { c1: '#f97316', c2: '#1e3a8a', motif: 'x' },
+        'ext-08': { c1: '#52525b', c2: '#dc2626', motif: 'symbiote' },
+        'ext-09': { c1: '#facc15', c2: '#1e293b', motif: 'x' },
+        'ext-10': { c1: '#ef4444', c2: '#0284c7', motif: 'web' },
+        'ext-11': { c1: '#2563eb', c2: '#38bdf8', motif: 'web' },
+        'ext-12': { c1: '#7c3aed', c2: '#eab308', motif: 'x' },
+        'ext-13': { c1: '#dc2626', c2: '#18181b', motif: 'katana' },
+        'ext-14': { c1: '#d97706', c2: '#3f3f46', motif: 'katana' },
+        'ext-15': { c1: '#ef4444', c2: '#64748b', motif: 'katana' },
+        'ext-16': { c1: '#e5e7eb', c2: '#18181b', motif: 'symbiote' },
+        'ext-17': { c1: '#dc2626', c2: '#09090b', motif: 'symbiote' },
+        'ext-18': { c1: '#94a3b8', c2: '#1e1b4b', motif: 'symbiote' }
+      };
+
+      const MOTIF_PATHS = {
+        arc: '<circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="6"/><polygon points="50,74 30,36 70,36" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="48" r="7" fill="currentColor"/>',
+        shield: '<circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="50" r="22" fill="none" stroke="currentColor" stroke-width="5"/><polygon points="50,34 54,45 66,45 56,52 60,64 50,57 40,64 44,52 34,45 46,45" fill="currentColor"/>',
+        hammer: '<rect x="26" y="20" width="48" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="6"/><line x1="50" y1="46" x2="50" y2="82" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M22 60 L34 50 L30 64 L40 58" fill="none" stroke="currentColor" stroke-width="4"/>',
+        gamma: '<circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" stroke-width="5"/><path d="M50 50 L30 22 A35 35 0 0 1 70 22 Z" fill="currentColor" opacity="0.7"/><path d="M50 50 L80 68 A35 35 0 0 1 62 83 Z" fill="currentColor" opacity="0.7"/><path d="M50 50 L38 83 A35 35 0 0 1 20 68 Z" fill="currentColor" opacity="0.7"/>',
+        avengers: '<circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="6"/><path d="M32 76 L52 22 L66 76 M38 56 L70 56" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+        cosmic: '<ellipse cx="50" cy="50" rx="38" ry="15" transform="rotate(-28 50 50)" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="50" cy="50" r="14" fill="currentColor"/><circle cx="78" cy="24" r="4" fill="currentColor"/>',
+        web: '<circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="50" cy="50" r="18" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 14 L50 86 M14 50 L86 50 M24 24 L76 76 M76 24 L24 76" stroke="currentColor" stroke-width="3.5"/>',
+        portal: '<circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="9 6"/><rect x="31" y="31" width="38" height="38" transform="rotate(45 50 50)" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="50" cy="50" r="10" fill="none" stroke="currentColor" stroke-width="4"/>',
+        panther: '<path d="M26 26 L40 40 L50 28 L60 40 L74 26 L70 68 L50 82 L30 68 Z" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="round"/><path d="M36 52 L46 58 M64 52 L54 58" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+        quantum: '<circle cx="50" cy="50" r="9" fill="currentColor"/><ellipse cx="50" cy="50" rx="36" ry="14" fill="none" stroke="currentColor" stroke-width="4"/><ellipse cx="50" cy="50" rx="36" ry="14" transform="rotate(60 50 50)" fill="none" stroke="currentColor" stroke-width="4"/><ellipse cx="50" cy="50" rx="36" ry="14" transform="rotate(-60 50 50)" fill="none" stroke="currentColor" stroke-width="4"/>',
+        star: '<polygon points="50,14 60,38 86,38 65,54 73,80 50,64 27,80 35,54 14,38 40,38" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="round"/>',
+        hourglass: '<path d="M30 20 L70 20 L54 50 L70 80 L30 80 L46 50 Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>',
+        rings: '<circle cx="38" cy="40" r="18" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="62" cy="40" r="18" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="50" cy="62" r="18" fill="none" stroke="currentColor" stroke-width="5"/>',
+        katana: '<line x1="22" y1="22" x2="78" y2="78" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line x1="78" y1="22" x2="22" y2="78" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="4"/>',
+        four: '<circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" stroke-width="6"/><path d="M57 72 L57 28 L34 56 L66 56" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+        x: '<circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" stroke-width="6"/><path d="M32 32 L68 68 M68 32 L32 68" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>',
+        symbiote: '<path d="M24 30 Q50 56 76 30 Q68 68 50 76 Q32 68 24 30 Z" fill="none" stroke="currentColor" stroke-width="5.5"/><path d="M38 46 Q46 52 50 44 Q54 52 62 46" fill="none" stroke="currentColor" stroke-width="4"/>',
+        blade: '<path d="M50 16 L60 72 L50 84 L40 72 Z" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="round"/><line x1="34" y1="62" x2="66" y2="62" stroke="currentColor" stroke-width="5"/>'
+      };
+
+      // Verified official TMDB movie posters (w500) used as posters & immediate fallbacks
+      const TMDB_BASE = 'https://image.tmdb.org/t/p/w500/';
+      const MOVIE_POSTERS = {
+        'mcu-01': TMDB_BASE + '78lPtwv72eTNqFW9COBYI0dWDJa.jpg',
+        'mcu-02': TMDB_BASE + 'gKzYx79y0AQTL4UAk1cBQJ3nvrm.jpg',
+        'mcu-03': TMDB_BASE + '6WBeq4fCfn7AN0o21W9qNcRF2l9.jpg',
+        'mcu-04': TMDB_BASE + 'prSfAi1xGrhLQNxVSUFh61xQ4Qy.jpg',
+        'mcu-05': TMDB_BASE + 'vSNxAJTlD0r02V9sPYpOjqDZXUK.jpg',
+        'mcu-06': TMDB_BASE + 'RYMX2wcKCBAr24UyPD7xwmjaTn.jpg',
+        'mcu-07': TMDB_BASE + 'qhPtAc1TKbMPqNvcdXSOn9Bn7hZ.jpg',
+        'mcu-08': TMDB_BASE + 'wp6OxE4poJ4G7c0U2ZIXasTSMR7.jpg',
+        'mcu-09': TMDB_BASE + 'tVFRpFw3xTedgPGqxW0AOI8Qhh0.jpg',
+        'mcu-10': TMDB_BASE + 'r7vmZjiyZw9rpJMQJdXpjgiCOk9.jpg',
+        'mcu-11': TMDB_BASE + '4ssDuvEDkSArWEdyBl2X5EHvYKU.jpg',
+        'mcu-12': TMDB_BASE + 'rQRnQfUl3kfp78nCWq8Ks04vnq1.jpg',
+        'mcu-13': TMDB_BASE + 'rAGiXaUfPzY7CDEyNKUofk3Kw2e.jpg',
+        'mcu-14': TMDB_BASE + 'uGBVj3bEbCoZbDjjl9wTxcygko1.jpg',
+        'mcu-15': TMDB_BASE + 'y4MBh0EjBlMuOzv9axM4qJlmhzz.jpg',
+        'mcu-18': TMDB_BASE + 'uxzzxijgPIY7slzFvMotPv8wjKA.jpg',
+        'mcu-19': TMDB_BASE + '7WsyChQLEftFiDOVTGkv3hFpyyt.jpg',
+        'mcu-20': TMDB_BASE + 'cFQEO687n1K6umXbInzocxcnAQz.jpg',
+        'mcu-21': TMDB_BASE + 'AtsgWhDnHTq68L0lLsUrCnM7TjG.jpg',
+        'mcu-22': TMDB_BASE + 'or06FN3Dka5tukK1e9sl16pB3iy.jpg',
+        'mcu-23': TMDB_BASE + '4q2NNj4S5dG2RLF9CpXsej7yXl.jpg',
+        'mcu-24': TMDB_BASE + 'qAZ0pzat24kLdO3o8ejmbLxyOac.jpg',
+        'mcu-25': TMDB_BASE + '9f2Q0U3IOsLgrI2HkvldwSABZy5.jpg',
+        'mcu-30': TMDB_BASE + 'sv1xJUazXeYqALzczSZ3O6nkH75.jpg',
+        'mcu-31': TMDB_BASE + '2hq8EKF6kaUyOxB9KhmIb5JUxEe.jpg',
+        'mcu-34': TMDB_BASE + '8cdWjvZQUExUUTzyp4t6EDMubfO.jpg',
+        'mcu-35': TMDB_BASE + 'sAepBid10sCZFU3SOaEmwll48S3.jpg',
+        'mcu-36': TMDB_BASE + 'hBH50Mkcrc4m8x73CovLmY7vBx1.jpg',
+        'mcu-37': TMDB_BASE + 'nf5qaSEvyYSNeFH0YhSs5EsBLX9.jpg',
+        'mcu-38': TMDB_BASE + 'bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg',
+        'mcu-39': TMDB_BASE + '3DSrNTHvf7Kiaz6yCqx1665pm9T.jpg',
+        'ext-15': TMDB_BASE + 'qjiPP4FhTV3UAGa1Dbf2qEqTvu5.jpg'
+      };
+
+      // Per-movie Marvel hero portrait lookup list (resolved dynamically via public Superhero API JSON)
+      const MOVIE_HERO_QUERIES = {
+        'mcu-01': ['Iron Man'],
+        'mcu-02': ['Hulk'],
+        'mcu-03': ['War Machine', 'Iron Man'],
+        'mcu-04': ['Thor'],
+        'mcu-05': ['Captain America'],
+        'mcu-06': ['Iron Man', 'Captain America', 'Thor'],
+        'mcu-07': ['Iron Man'],
+        'mcu-08': ['Loki', 'Thor'],
+        'mcu-09': ['Winter Soldier', 'Captain America'],
+        'mcu-10': ['Star-Lord', 'Rocket Raccoon', 'Groot'],
+        'mcu-11': ['Ultron', 'Vision', 'Scarlet Witch'],
+        'mcu-12': ['Ant-Man', 'Ant-Man II'],
+        'mcu-13': ['Captain America', 'Iron Man'],
+        'mcu-14': ['Doctor Strange'],
+        'mcu-15': ['Groot', 'Rocket Raccoon', 'Gamora'],
+        'mcu-16': ['Spider-Man'],
+        'mcu-17': ['Thor', 'Valkyrie', 'Hulk'],
+        'mcu-18': ['Black Panther'],
+        'mcu-19': ['Thanos'],
+        'mcu-20': ['Wasp', 'Ant-Man II', 'Ant-Man'],
+        'mcu-21': ['Captain Marvel', 'Ms Marvel II'],
+        'mcu-22': ['Iron Man', 'Captain America', 'Thor'],
+        'mcu-23': ['Mysterio', 'Spider-Man'],
+        'mcu-24': ['Black Widow'],
+        'mcu-25': ['Shang-Chi', 'Iron Fist'],
+        'mcu-26': ['Silver Surfer', 'Nova', 'Sentry'],
+        'mcu-27': ['Spider-Man', 'Doctor Strange', 'Green Goblin'],
+        'mcu-28': ['Scarlet Witch', 'Doctor Strange'],
+        'mcu-29': ['Thor', 'Valkyrie'],
+        'mcu-30': ['Namor', 'Black Panther'],
+        'mcu-31': ['Kang', 'Ant-Man', 'Wasp'],
+        'mcu-32': ['Rocket Raccoon', 'Groot', 'Star-Lord'],
+        'mcu-33': ['Monica Rambeau', 'Captain Marvel', 'Ms Marvel'],
+        'mcu-34': ['Deadpool', 'Wolverine'],
+        'mcu-35': ['Falcon', 'Red Hulk', 'Captain America'],
+        'mcu-36': ['Winter Soldier', 'Sentry', 'Taskmaster'],
+        'mcu-37': ['Mister Fantastic', 'Thing', 'Human Torch', 'Invisible Woman'],
+        'mcu-38': ['Spider-Man'],
+        'mcu-39': ['Doctor Doom'],
+        'ext-01': ['Blade'],
+        'ext-02': ['Cyclops', 'Wolverine', 'Professor X'],
+        'ext-03': ['Spider-Man'],
+        'ext-04': ['Nightcrawler', 'Storm', 'Wolverine'],
+        'ext-05': ['Doctor Octopus', 'Spider-Man'],
+        'ext-06': ['Human Torch', 'Thing', 'Mister Fantastic'],
+        'ext-07': ['Jean Grey', 'Phoenix', 'Magneto'],
+        'ext-08': ['Symbiote Spider-Man', 'Venom', 'Spider-Man'],
+        'ext-09': ['Wolverine', 'Sabretooth'],
+        'ext-10': ['Spider-Man', 'Lizard'],
+        'ext-11': ['Electro', 'Spider-Man'],
+        'ext-12': ['Magneto', 'Quicksilver', 'Wolverine'],
+        'ext-13': ['Deadpool'],
+        'ext-14': ['Wolverine', 'X-23'],
+        'ext-15': ['Cable', 'Deadpool'],
+        'ext-16': ['Venom'],
+        'ext-17': ['Carnage', 'Venom'],
+        'ext-18': ['Venom', 'Anti-Venom']
+      };
+
+      // Populated at runtime from cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/all.json
+      const heroPortraits = {};
+
+      // ============================================================
+      // 2. STATE & REAL-TIME CLOUD SYNC
+      // ============================================================
+      const state = {
+        watched: new Set(),
+        ratings: {},       // { [movieId]: { p1: number|null, p2: number|null } }
+        watchedDates: {},  // { [movieId]: 'YYYY-MM-DD' }
+        notes: {},         // { [movieId]: string }
+        posterUrls: {},    // { [movieId]: string }
+        metaByMovie: {},   // { [movieId]: { updatedAt: number, updatedBy: string, updatedByUid: string } }
+        names: { p1: 'Ulaş', p2: 'Manitam' },
+        identity: 'p1',
+        activeTab: 'mcu',
+        sortOrder: 'release',
+        viewMode: 'cards',
+        artMode: 'hero',   // 'hero' | 'poster' | 'off'
+        showArt: true,
+        filter: 'all',
+        searchQuery: ''
+      };
+
+      let editingReviewerKey = null;
+      let editingDetailMovieId = null;
+      let toastTimer = null;
+      let deferredInstallPrompt = null;
+
+      // Cloud sync runtime handles
+      let cloudDb = null;
+      let cloudAuth = null;
+      let cloudSdk = null;
+      let currentUser = null;
+      let metaRef = null;
+      let moviesColRef = null;
+      let presenceColRef = null;
+      let myPresenceRef = null;
+      let presenceTimer = null;
+      let hasLegacySeed = false;
+      let initialMoviesSnapshotHandled = false;
+      const recentLocalWrites = new Map();
+      const flashingMovieIds = new Set();
+
+      // ============================================================
+      // 3. DOM REFERENCES
+      // ============================================================
+      const els = {
+        installAppBtn: document.getElementById('installAppBtn'),
+        installAppBtnText: document.getElementById('installAppBtnText'),
+        installModal: document.getElementById('installModal'),
+        closeInstallXBtn: document.getElementById('closeInstallXBtn'),
+        closeInstallBtn: document.getElementById('closeInstallBtn'),
+        nativeInstallSection: document.getElementById('nativeInstallSection'),
+        triggerNativeInstallBtn: document.getElementById('triggerNativeInstallBtn'),
+        osTabIos: document.getElementById('osTabIos'),
+        osTabAndroid: document.getElementById('osTabAndroid'),
+        iosGuide: document.getElementById('iosGuide'),
+        androidGuide: document.getElementById('androidGuide'),
+        copyPageUrlBtn: document.getElementById('copyPageUrlBtn'),
+
+        progressCount: document.getElementById('progressCount'),
+        progressPercent: document.getElementById('progressPercent'),
+        progressBarFill: document.getElementById('progressBarFill'),
+        remainingCount: document.getElementById('remainingCount'),
+        watchedHours: document.getElementById('watchedHours'),
+        upNextCard: document.getElementById('upNextCard'),
+
+        statName1Label: document.getElementById('statName1Label'),
+        statName2Label: document.getElementById('statName2Label'),
+        statAvg1: document.getElementById('statAvg1'),
+        statCount1: document.getElementById('statCount1'),
+        statAvg2: document.getElementById('statAvg2'),
+        statCount2: document.getElementById('statCount2'),
+        statTopCommon: document.getElementById('statTopCommon'),
+        statTopCommonSub: document.getElementById('statTopCommonSub'),
+        statMaxDiff: document.getElementById('statMaxDiff'),
+        statMaxDiffSub: document.getElementById('statMaxDiffSub'),
+
+        syncDot: document.getElementById('syncDot'),
+        syncText: document.getElementById('syncText'),
+        presenceText: document.getElementById('presenceText'),
+        copyUserIdBtn: document.getElementById('copyUserIdBtn'),
+        fullUserIdDisplay: document.getElementById('fullUserIdDisplay'),
+        identityP1Btn: document.getElementById('identityP1Btn'),
+        identityP2Btn: document.getElementById('identityP2Btn'),
+
+        tabMcu: document.getElementById('tabMcu'),
+        tabExtra: document.getElementById('tabExtra'),
+        viewCardsBtn: document.getElementById('viewCardsBtn'),
+        viewExcelBtn: document.getElementById('viewExcelBtn'),
+        artModeHeroBtn: document.getElementById('artModeHeroBtn'),
+        artModePosterBtn: document.getElementById('artModePosterBtn'),
+        artModeOffBtn: document.getElementById('artModeOffBtn'),
+        columnHeaderBar: document.getElementById('columnHeaderBar'),
+        sortSelect: document.getElementById('sortSelect'),
+        sortOptP1: document.getElementById('sortOptP1'),
+        sortOptP2: document.getElementById('sortOptP2'),
+        colName1: document.getElementById('colName1'),
+        colName2: document.getElementById('colName2'),
+        filterPills: document.querySelectorAll('.filter-pill'),
+        searchInput: document.getElementById('searchInput'),
+        movieListContainer: document.getElementById('movieListContainer'),
+
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        exportBtn: document.getElementById('exportBtn'),
+        importBtn: document.getElementById('importBtn'),
+        importFileInput: document.getElementById('importFileInput'),
+        toastBanner: document.getElementById('toastBanner'),
+        toastText: document.getElementById('toastText'),
+
+        nameModal: document.getElementById('nameModal'),
+        nameModalInput: document.getElementById('nameModalInput'),
+        cancelNameBtn: document.getElementById('cancelNameBtn'),
+        saveNameBtn: document.getElementById('saveNameBtn'),
+
+        detailModal: document.getElementById('detailModal'),
+        detailModalTitle: document.getElementById('detailModalTitle'),
+        detailModalSub: document.getElementById('detailModalSub'),
+        detailUpdatedInfo: document.getElementById('detailUpdatedInfo'),
+        detailPosterWrap: document.getElementById('detailPosterWrap'),
+        detailPosterPreview: document.getElementById('detailPosterPreview'),
+        detailPosterFallback: document.getElementById('detailPosterFallback'),
+        detailDateInput: document.getElementById('detailDateInput'),
+        detailNoteInput: document.getElementById('detailNoteInput'),
+        detailPosterInput: document.getElementById('detailPosterInput'),
+        closeDetailXBtn: document.getElementById('closeDetailXBtn'),
+        cancelDetailBtn: document.getElementById('cancelDetailBtn'),
+        saveDetailBtn: document.getElementById('saveDetailBtn'),
+
+        resetBtn: document.getElementById('resetBtn'),
+        resetModal: document.getElementById('resetModal'),
+        cancelResetBtn: document.getElementById('cancelResetBtn'),
+        confirmResetTabBtn: document.getElementById('confirmResetTabBtn'),
+        confirmResetAllBtn: document.getElementById('confirmResetAllBtn')
+      };
+
+      // ============================================================
+      // 4. PWA SETUP (DYNAMIC MANIFEST & HIGH-RES PNG ICON)
+      // ============================================================
+      function setupPwaAssets() {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          // Rounded Marvel Red square icon
+          const r = 96;
+          const grad = ctx.createLinearGradient(0, 0, 512, 512);
+          grad.addColorStop(0, '#e23636');
+          grad.addColorStop(1, '#991b1b');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.lineTo(512 - r, 0);
+          ctx.quadraticCurveTo(512, 0, 512, r);
+          ctx.lineTo(512, 512 - r);
+          ctx.quadraticCurveTo(512, 512, 512 - r, 512);
+          ctx.lineTo(r, 512);
+          ctx.quadraticCurveTo(0, 512, 0, 512 - r);
+          ctx.lineTo(0, r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Subtle inner highlight border
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 10;
+          ctx.stroke();
+
+          // Bold M monogram
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 320px Inter, Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('M', 256, 274);
+
+          canvas.toBlob((blob) => {
+            if (!blob) return;
+            const iconBlobUrl = URL.createObjectURL(blob);
+            const appleLink = document.getElementById('appleTouchIcon');
+            if (appleLink) appleLink.href = iconBlobUrl;
+
+            const manifestObj = {
+              name: 'Marvel Film Takip Listesi',
+              short_name: 'Marvel Takip',
+              description: 'İkiniz için canlı senkronize Marvel film takip ve puanlama uygulaması.',
+              start_url: window.location.href.split('#')[0],
+              display: 'standalone',
+              orientation: 'portrait-primary',
+              background_color: '#0b0d12',
+              theme_color: '#e23636',
+              icons: [
+                {
+                  src: iconBlobUrl,
+                  sizes: '512x512',
+                  type: 'image/png',
+                  purpose: 'any maskable'
+                }
+              ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+            const manifestLink = document.getElementById('pwaManifestLink');
+            if (manifestLink) {
+              manifestLink.href = URL.createObjectURL(manifestBlob);
+            }
+          }, 'image/png');
+        } catch (err) {
+          console.warn('PWA ikon/manifest oluşturulamadı:', err);
+        }
+      }
+
+      // Detect iOS or Android to show the right guide tab automatically
+      function detectMobileOsTab() {
+        const ua = navigator.userAgent || '';
+        const isAndroid = /android/i.test(ua);
+        switchInstallOsTab(isAndroid ? 'android' : 'ios');
+      }
+
+      function switchInstallOsTab(os) {
+        const isIos = os === 'ios';
+        els.osTabIos.className = isIos
+          ? 'flex-1 py-2 rounded-lg text-xs font-bold transition-all bg-marvelRed text-white'
+          : 'flex-1 py-2 rounded-lg text-xs font-bold transition-all text-gray-400 hover:text-white';
+        els.osTabAndroid.className = !isIos
+          ? 'flex-1 py-2 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white'
+          : 'flex-1 py-2 rounded-lg text-xs font-bold transition-all text-gray-400 hover:text-white';
+        els.iosGuide.classList.toggle('hidden', !isIos);
+        els.androidGuide.classList.toggle('hidden', isIos);
+      }
+
+      function openInstallModal() {
+        detectMobileOsTab();
+        els.nativeInstallSection.classList.toggle('hidden', !deferredInstallPrompt);
+        els.installModal.classList.remove('hidden');
+        els.installModal.classList.add('flex');
+      }
+
+      function closeInstallModal() {
+        els.installModal.classList.add('hidden');
+        els.installModal.classList.remove('flex');
+      }
+
+      // Clipboard helper safe for sandboxed iframes
+      function copyTextSafe(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(successMsg);
+        } catch (err) {
+          showToast('Kopyalanamadı, manuel seçebilirsiniz.');
+        }
+      }
+
+      // ============================================================
+      // 5. LEGACY READ-ONLY MIGRATION & CLOUD SYNC (FIRESTORE)
+      // ============================================================
+      function readLegacyStateOnce() {
+        try {
+          if (typeof window.localStorage === 'undefined') return;
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.watched) && parsed.watched.length > 0) {
+            state.watched = new Set(parsed.watched);
+            hasLegacySeed = true;
+          }
+          if (parsed.ratings && typeof parsed.ratings === 'object' && Object.keys(parsed.ratings).length > 0) {
+            state.ratings = parsed.ratings;
+            hasLegacySeed = true;
+          }
+          if (parsed.watchedDates && typeof parsed.watchedDates === 'object') {
+            state.watchedDates = parsed.watchedDates;
+          }
+          if (parsed.notes && typeof parsed.notes === 'object') {
+            state.notes = parsed.notes;
+          }
+          if (parsed.posterUrls && typeof parsed.posterUrls === 'object') {
+            state.posterUrls = parsed.posterUrls;
+          }
+          if (parsed.viewMode === 'cards' || parsed.viewMode === 'excel') {
+            state.viewMode = parsed.viewMode;
+          }
+          if (parsed.artMode === 'hero' || parsed.artMode === 'poster' || parsed.artMode === 'off') {
+            state.artMode = parsed.artMode;
+            state.showArt = parsed.artMode !== 'off';
+          }
+          if (parsed.names && typeof parsed.names === 'object') {
+            if (typeof parsed.names.p1 === 'string' && parsed.names.p1.trim()) {
+              state.names.p1 = parsed.names.p1.trim().slice(0, 20);
+            }
+            if (typeof parsed.names.p2 === 'string' && parsed.names.p2.trim()) {
+              state.names.p2 = parsed.names.p2.trim().slice(0, 20);
+            }
+          }
+          if (parsed.activeTab === 'mcu' || parsed.activeTab === 'extra') {
+            state.activeTab = parsed.activeTab;
+          }
+          if (['release', 'chrono', 'avg_desc', 'p1_desc', 'p2_desc', 'diff_desc', 'date_desc', 'year_asc'].includes(parsed.sortOrder)) {
+            state.sortOrder = parsed.sortOrder;
+          }
+        } catch (err) {
+          console.warn('Eski kayıt okunamadı:', err);
+        }
+      }
+
+      // Persist state locally so standalone phone/PWA installs keep every change offline
+      function saveLocalState() {
+        try {
+          if (typeof window.localStorage === 'undefined') return;
+          const payload = {
+            watched: Array.from(state.watched),
+            ratings: state.ratings,
+            watchedDates: state.watchedDates,
+            notes: state.notes,
+            posterUrls: state.posterUrls,
+            names: state.names,
+            activeTab: state.activeTab,
+            sortOrder: state.sortOrder,
+            viewMode: state.viewMode,
+            artMode: state.artMode
+          };
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          console.warn('Yerel kayıt yazılamadı:', err);
+        }
+      }
+
+      function setCloudStatus(mode, text) {
+        if (!els.syncDot || !els.syncText) return;
+        const dotMap = {
+          live: 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse',
+          connecting: 'w-2 h-2 rounded-full bg-amber-400 animate-pulse',
+          offline: 'w-2 h-2 rounded-full bg-gray-400',
+          error: 'w-2 h-2 rounded-full bg-rose-400'
+        };
+        els.syncDot.className = dotMap[mode] || dotMap.offline;
+        els.syncText.textContent = text;
+      }
+
+      function getActiveIdentityName() {
+        return state.names[state.identity] || (state.identity === 'p2' ? 'Manitam' : 'Ulaş');
+      }
+
+      function flashMovie(movieId) {
+        flashingMovieIds.add(movieId);
+        const cardEl = document.querySelector(`[data-movie-id="${movieId}"]`);
+        const rowEl = document.querySelector(`[data-excel-row="${movieId}"]`);
+        if (cardEl) {
+          cardEl.classList.remove('remote-flash');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('remote-flash');
+        }
+        if (rowEl) {
+          rowEl.classList.remove('remote-flash');
+          void rowEl.offsetWidth;
+          rowEl.classList.add('remote-flash');
+        }
+        setTimeout(() => {
+          flashingMovieIds.delete(movieId);
+        }, 1800);
+      }
+
+      async function syncMovieFields(movieId, partialFields) {
+        saveLocalState();
+        if (!cloudDb || !currentUser || !moviesColRef || !cloudSdk) return;
+        recentLocalWrites.set(movieId, Date.now());
+        try {
+          const movieDocRef = cloudSdk.doc(moviesColRef, movieId);
+          await cloudSdk.setDoc(
+            movieDocRef,
+            {
+              ...partialFields,
+              updatedAt: Date.now(),
+              updatedBy: getActiveIdentityName(),
+              updatedByUid: currentUser.uid
+            },
+            { merge: true }
+          );
+        } catch (err) {
+          console.error('Film buluta kaydedilemedi:', err);
+          setCloudStatus('error', 'Kayıt hatası');
+        }
+      }
+
+      async function deleteCloudMovieDoc(movieId) {
+        saveLocalState();
+        if (!cloudDb || !currentUser || !moviesColRef || !cloudSdk) return;
+        recentLocalWrites.set(movieId, Date.now());
+        try {
+          await cloudSdk.deleteDoc(cloudSdk.doc(moviesColRef, movieId));
+        } catch (err) {
+          console.error('Film silinemedi:', err);
+        }
+      }
+
+      async function syncMetaFields(partialFields) {
+        saveLocalState();
+        if (!cloudDb || !currentUser || !metaRef || !cloudSdk) return;
+        try {
+          await cloudSdk.setDoc(
+            metaRef,
+            {
+              ...partialFields,
+              updatedAt: Date.now(),
+              updatedBy: getActiveIdentityName()
+            },
+            { merge: true }
+          );
+        } catch (err) {
+          console.error('Ayarlar buluta kaydedilemedi:', err);
+        }
+      }
+
+      async function updatePresence() {
+        if (!cloudDb || !currentUser || !myPresenceRef || !cloudSdk) return;
+        try {
+          await cloudSdk.setDoc(
+            myPresenceRef,
+            {
+              label: getActiveIdentityName(),
+              userId: currentUser.uid,
+              lastSeen: Date.now()
+            },
+            { merge: true }
+          );
+        } catch (err) {
+          console.warn('Çevrimiçi durum güncellenemedi:', err);
+        }
+      }
+
+      async function migrateLocalDataToCloud() {
+        if (!cloudDb || !currentUser || !moviesColRef || !cloudSdk) return;
+        const idsToMigrate = new Set([
+          ...state.watched,
+          ...Object.keys(state.ratings),
+          ...Object.keys(state.notes),
+          ...Object.keys(state.watchedDates),
+          ...Object.keys(state.posterUrls)
+        ]);
+        if (idsToMigrate.size === 0 && !hasLegacySeed) return;
+
+        const now = Date.now();
+        const tasks = [];
+        idsToMigrate.forEach((id) => {
+          recentLocalWrites.set(id, now);
+          const r = getMovieRatings(id);
+          const payload = {
+            watched: state.watched.has(id),
+            p1: r.p1,
+            p2: r.p2,
+            updatedAt: now,
+            updatedBy: getActiveIdentityName(),
+            updatedByUid: currentUser.uid
+          };
+          if (state.watchedDates[id]) payload.watchedDate = state.watchedDates[id];
+          if (state.notes[id]) payload.note = state.notes[id];
+          if (state.posterUrls[id]) payload.posterUrl = state.posterUrls[id];
+          tasks.push(cloudSdk.setDoc(cloudSdk.doc(moviesColRef, id), payload, { merge: true }));
+        });
+        tasks.push(syncMetaFields({ names: state.names, migratedFromLocal: true }));
+        await Promise.all(tasks);
+        showToast('İşaretleriniz buluta güvenle aktarıldı!');
+      }
+
+      function applyRemoteMovieData(movieId, data) {
+        if (typeof data.watched === 'boolean') {
+          if (data.watched) state.watched.add(movieId);
+          else state.watched.delete(movieId);
+        }
+        if (Object.prototype.hasOwnProperty.call(data, 'p1') || Object.prototype.hasOwnProperty.call(data, 'p2')) {
+          const cur = getMovieRatings(movieId);
+          if (Object.prototype.hasOwnProperty.call(data, 'p1')) {
+            cur.p1 = typeof data.p1 === 'number' ? data.p1 : null;
+          }
+          if (Object.prototype.hasOwnProperty.call(data, 'p2')) {
+            cur.p2 = typeof data.p2 === 'number' ? data.p2 : null;
+          }
+          if (cur.p1 === null && cur.p2 === null) {
+            delete state.ratings[movieId];
+          } else {
+            state.ratings[movieId] = cur;
+          }
+        }
+        if (Object.prototype.hasOwnProperty.call(data, 'watchedDate')) {
+          if (data.watchedDate) state.watchedDates[movieId] = String(data.watchedDate);
+          else delete state.watchedDates[movieId];
+        }
+        if (Object.prototype.hasOwnProperty.call(data, 'note')) {
+          if (data.note) state.notes[movieId] = String(data.note);
+          else delete state.notes[movieId];
+        }
+        if (Object.prototype.hasOwnProperty.call(data, 'posterUrl')) {
+          if (data.posterUrl) state.posterUrls[movieId] = String(data.posterUrl);
+          else delete state.posterUrls[movieId];
+        }
+        if (data.updatedAt || data.updatedBy) {
+          state.metaByMovie[movieId] = {
+            updatedAt: data.updatedAt || 0,
+            updatedBy: data.updatedBy || '',
+            updatedByUid: data.updatedByUid || ''
+          };
+        }
+      }
+
+      function clearLocalMovieData(movieId) {
+        state.watched.delete(movieId);
+        delete state.ratings[movieId];
+        delete state.watchedDates[movieId];
+        delete state.notes[movieId];
+        delete state.posterUrls[movieId];
+        delete state.metaByMovie[movieId];
+      }
+
+      function startCloudListeners() {
+        if (!cloudDb || !currentUser || !cloudSdk) return;
+
+        // RULE 1: Strict public shared paths
+        const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'default-app-id';
+        metaRef = cloudSdk.doc(cloudDb, 'artifacts', appId, 'public', 'data', 'marvel_meta', 'settings');
+        moviesColRef = cloudSdk.collection(cloudDb, 'artifacts', appId, 'public', 'data', 'marvel_movies');
+        presenceColRef = cloudSdk.collection(cloudDb, 'artifacts', appId, 'public', 'data', 'marvel_presence');
+        myPresenceRef = cloudSdk.doc(cloudDb, 'artifacts', appId, 'public', 'data', 'marvel_presence', currentUser.uid);
+
+        if (els.fullUserIdDisplay) {
+          els.fullUserIdDisplay.textContent = currentUser.uid;
+        }
+        setCloudStatus('live', 'Canlı Senkronize');
+
+        // 1. Settings listener (reviewer names)
+        cloudSdk.onSnapshot(
+          metaRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (data.names && typeof data.names === 'object') {
+              if (typeof data.names.p1 === 'string' && data.names.p1.trim()) {
+                state.names.p1 = data.names.p1.trim().slice(0, 20);
+              }
+              if (typeof data.names.p2 === 'string' && data.names.p2.trim()) {
+                state.names.p2 = data.names.p2.trim().slice(0, 20);
+              }
+              renderAll();
+            }
+          },
+          (err) => {
+            console.error('Ayarlar dinleme hatası:', err);
+          }
+        );
+
+        // 2. Movies listener (real-time cell-level updates, NO complex queries)
+        cloudSdk.onSnapshot(
+          moviesColRef,
+          async (snapshot) => {
+            if (!initialMoviesSnapshotHandled) {
+              initialMoviesSnapshotHandled = true;
+              if (snapshot.empty) {
+                if (hasLegacySeed) {
+                  await migrateLocalDataToCloud();
+                }
+                return;
+              }
+              state.watched.clear();
+              state.ratings = {};
+              state.watchedDates = {};
+              state.notes = {};
+              state.posterUrls = {};
+              state.metaByMovie = {};
+              snapshot.forEach((docSnap) => {
+                applyRemoteMovieData(docSnap.id, docSnap.data());
+              });
+              renderAll();
+              return;
+            }
+
+            let anyChanged = false;
+            const remoteNotifs = [];
+            snapshot.docChanges().forEach((change) => {
+              const id = change.doc.id;
+              const data = change.doc.data();
+              const lastLocal = recentLocalWrites.get(id) || 0;
+              const isOwnRecent = Date.now() - lastLocal < 2200 || data.updatedByUid === currentUser.uid;
+
+              if (change.type === 'removed') {
+                clearLocalMovieData(id);
+                anyChanged = true;
+              } else {
+                applyRemoteMovieData(id, data);
+                anyChanged = true;
+                if (!isOwnRecent) {
+                  flashMovie(id);
+                  const movieObj = findMovieById(id);
+                  if (movieObj && data.updatedBy) {
+                    remoteNotifs.push(`${data.updatedBy} → ${movieObj.title} güncelledi`);
+                  }
+                }
+              }
+            });
+
+            if (anyChanged) {
+              renderAll();
+              if (remoteNotifs.length > 0) {
+                showToast(remoteNotifs[0]);
+              }
+            }
+          },
+          (err) => {
+            console.error('Film senkronizasyon hatası:', err);
+            setCloudStatus('error', 'Bağlantı kesildi');
+          }
+        );
+
+        // 3. Presence listener (filter active sessions in JS memory)
+        cloudSdk.onSnapshot(
+          presenceColRef,
+          (snapshot) => {
+            const cutoff = Date.now() - 120000;
+            const activeLabels = [];
+            let count = 0;
+            snapshot.forEach((docSnap) => {
+              const d = docSnap.data();
+              if (d && typeof d.lastSeen === 'number' && d.lastSeen >= cutoff) {
+                count++;
+                if (d.label && !activeLabels.includes(d.label)) {
+                  activeLabels.push(d.label);
+                }
+              }
+            });
+            if (els.presenceText) {
+              els.presenceText.textContent = count > 1
+                ? `${count} kişi aktif (${activeLabels.join(', ')})`
+                : (count === 1 ? '1 aktif oturum' : '');
+            }
+          },
+          (err) => {
+            console.warn('Çevrimiçi liste hatası:', err);
+          }
+        );
+
+        updatePresence();
+        clearInterval(presenceTimer);
+        presenceTimer = setInterval(updatePresence, 45000);
+      }
+
+      async function initCloudSync() {
+        cloudSdk = window.__MARVEL_CLOUD_SDK;
+        if (!cloudSdk) {
+          setCloudStatus('offline', 'Oturum Modu (Bulut yok)');
+          return;
+        }
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          setCloudStatus('offline', 'Oturum Modu (Yedekle ile sakla)');
+          return;
+        }
+        setCloudStatus('connecting', 'Bağlanıyor...');
+        try {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = cloudSdk.initializeApp(firebaseConfig);
+          cloudAuth = cloudSdk.getAuth(app);
+          cloudDb = cloudSdk.getFirestore(app);
+
+          // RULE 3: Authenticate BEFORE any Firestore query
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await cloudSdk.signInWithCustomToken(cloudAuth, __initial_auth_token);
+          } else {
+            await cloudSdk.signInAnonymously(cloudAuth);
+          }
+
+          currentUser = cloudAuth.currentUser;
+          if (!currentUser) {
+            setCloudStatus('error', 'Oturum açılamadı');
+            return;
+          }
+          startCloudListeners();
+        } catch (err) {
+          console.error('Bulut başlatma hatası:', err);
+          setCloudStatus('error', 'Senkronizasyon başlatılamadı');
+        }
+      }
+
+      // ============================================================
+      // 6. HELPERS
+      // ============================================================
+      function padNumber(num) {
+        return String(num).padStart(2, '0');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function isSafeHttpUrl(url) {
+        if (!url || typeof url !== 'string') return false;
+        return /^https?:\/\/.+/i.test(url.trim());
+      }
+
+      function formatScore(val) {
+        if (val === null || val === undefined || Number.isNaN(val)) return '—';
+        return Number.isInteger(val) ? String(val) : val.toFixed(1);
+      }
+
+      function getTodayDateStr() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+
+      function formatShortDate(dateStr) {
+        if (!dateStr) return '';
+        const parts = String(dateStr).split('-');
+        if (parts.length !== 3) return dateStr;
+        return `${parts[2]}.${parts[1]}.${parts[0]}`;
+      }
+
+      function formatTimestampTr(ms) {
+        if (!ms) return '';
+        try {
+          return new Date(ms).toLocaleString('tr-TR', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (err) {
+          return '';
+        }
+      }
+
+      function getActiveMovies() {
+        return state.activeTab === 'mcu' ? MCU_MOVIES : EXTRA_MOVIES;
+      }
+
+      function findMovieById(movieId) {
+        return MCU_MOVIES.find((m) => m.id === movieId) || EXTRA_MOVIES.find((m) => m.id === movieId) || null;
+      }
+
+      function getMovieRatings(movieId) {
+        const existing = state.ratings[movieId];
+        if (!existing || typeof existing !== 'object') {
+          return { p1: null, p2: null };
+        }
+        return {
+          p1: typeof existing.p1 === 'number' ? existing.p1 : null,
+          p2: typeof existing.p2 === 'number' ? existing.p2 : null
+        };
+      }
+
+      function getAvg(r) {
+        if (r.p1 !== null && r.p2 !== null) return (r.p1 + r.p2) / 2;
+        if (r.p1 !== null) return r.p1;
+        if (r.p2 !== null) return r.p2;
+        return null;
+      }
+
+      function getDiff(r) {
+        if (r.p1 !== null && r.p2 !== null) return Math.abs(r.p1 - r.p2);
+        return null;
+      }
+
+      function showToast(message) {
+        if (!els.toastBanner || !els.toastText) return;
+        els.toastText.textContent = message;
+        els.toastBanner.classList.remove('hidden');
+        els.toastBanner.classList.add('flex');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBanner.classList.add('hidden');
+          els.toastBanner.classList.remove('flex');
+        }, 3200);
+      }
+
+      function getMovieArtMeta(movieId) {
+        return MOVIE_ART[movieId] || DEFAULT_ART;
+      }
+
+      // Resolve primary and secondary image URLs according to user artMode (never uses unverified guesses)
+      function getResolvedMovieImages(movieId) {
+        const customPoster = state.posterUrls[movieId];
+        if (isSafeHttpUrl(customPoster)) {
+          return { primary: customPoster.trim(), fallback: MOVIE_POSTERS[movieId] || '' };
+        }
+        const heroUrl = heroPortraits[movieId] || '';
+        const posterUrl = MOVIE_POSTERS[movieId] || '';
+        if (state.artMode === 'poster') {
+          return { primary: posterUrl || heroUrl, fallback: heroUrl && heroUrl !== posterUrl ? heroUrl : '' };
+        }
+        return { primary: heroUrl || posterUrl, fallback: posterUrl && posterUrl !== heroUrl ? posterUrl : '' };
+      }
+
+      // Fetch real Marvel superhero portrait URLs from public open-source Superhero API JSON
+      async function loadSuperheroPortraits() {
+        try {
+          const res = await fetch('https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/all.json');
+          if (!res.ok) return;
+          const allChars = await res.json();
+          if (!Array.isArray(allChars)) return;
+
+          const marvelChars = allChars.filter((c) => {
+            const pub = (c && c.biography && c.biography.publisher) ? String(c.biography.publisher).toLowerCase() : '';
+            return pub.includes('marvel');
+          });
+          const pool = marvelChars.length > 0 ? marvelChars : allChars;
+
+          let foundAny = false;
+          Object.keys(MOVIE_HERO_QUERIES).forEach((movieId) => {
+            const candidates = MOVIE_HERO_QUERIES[movieId];
+            let matched = null;
+
+            for (let i = 0; i < candidates.length && !matched; i++) {
+              const target = candidates[i].toLowerCase();
+              matched = pool.find((c) => c && c.name && c.name.toLowerCase() === target);
+              if (!matched) {
+                matched = pool.find((c) => c && c.name && c.name.toLowerCase().includes(target));
+              }
+            }
+
+            if (matched && matched.images && (matched.images.md || matched.images.lg)) {
+              heroPortraits[movieId] = matched.images.md || matched.images.lg;
+              foundAny = true;
+            }
+          });
+
+          if (foundAny) {
+            renderDashboard();
+            renderMovieList();
+          }
+        } catch (err) {
+          console.warn('Süperkahraman portreleri yüklenemedi, film afişleri ve semboller kullanılıyor:', err);
+        }
+      }
+
+      function createArtBackgroundHTML(movie) {
+        const art = getMovieArtMeta(movie.id);
+        const motifPath = MOTIF_PATHS[art.motif] || MOTIF_PATHS.avengers;
+        const { primary, fallback } = getResolvedMovieImages(movie.id);
+        const safePrimary = isSafeHttpUrl(primary) ? escapeHtml(primary) : '';
+        const safeFallback = isSafeHttpUrl(fallback) ? escapeHtml(fallback) : '';
+        const fallbackAttr = safeFallback
+          ? `data-fallback="${safeFallback}" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback='';}else{this.style.display='none';}"`
+          : `onerror="this.style.display='none'"`;
+
+        return `
+          <div class="movie-art-layer" style="background: radial-gradient(circle at 86% 50%, ${art.c1}36 0%, ${art.c2}1c 48%, transparent 78%);">
+            ${safePrimary ? `<img src="${safePrimary}" alt="" loading="lazy" class="movie-poster-bg" ${fallbackAttr} />` : ''}
+            <svg viewBox="0 0 100 100" class="movie-art-svg" style="color: ${art.c1};" aria-hidden="true">
+              ${motifPath}
+            </svg>
+            <div class="movie-art-fade"></div>
+          </div>
+        `;
+      }
+
+      function createMiniThumbHTML(movie, sizeClass = 'w-8 h-10') {
+        const art = getMovieArtMeta(movie.id);
+        const motifPath = MOTIF_PATHS[art.motif] || MOTIF_PATHS.avengers;
+        const { primary, fallback } = getResolvedMovieImages(movie.id);
+        const safePrimary = isSafeHttpUrl(primary) ? escapeHtml(primary) : '';
+        const safeFallback = isSafeHttpUrl(fallback) ? escapeHtml(fallback) : '';
+        const fallbackAttr = safeFallback
+          ? `data-fallback="${safeFallback}" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback='';}else{this.style.display='none';}"`
+          : `onerror="this.style.display='none'"`;
+
+        return `
+          <div class="mini-art-thumb ${sizeClass} rounded-lg border border-white/15 flex items-center justify-center shadow-md" style="background: linear-gradient(145deg, ${art.c1}55, ${art.c2}88);">
+            <svg viewBox="0 0 100 100" class="w-5 h-5 text-white/80 relative z-0" aria-hidden="true">
+              ${motifPath}
+            </svg>
+            ${safePrimary ? `<img src="${safePrimary}" alt="" loading="lazy" class="mini-art-thumb-img absolute inset-0 w-full h-full object-cover object-top z-10" ${fallbackAttr} />` : ''}
+          </div>
+        `;
+      }
+
+      function getOrderedActiveMovies() {
+        const base = getActiveMovies();
+        const mode = state.sortOrder;
+
+        if (mode === 'chrono' && state.activeTab === 'mcu') {
+          return [...base].sort((a, b) => (a.chrono || a.seq) - (b.chrono || b.seq));
+        }
+
+        if (mode === 'avg_desc') {
+          return [...base].sort((a, b) => {
+            const aa = getAvg(getMovieRatings(a.id));
+            const ab = getAvg(getMovieRatings(b.id));
+            if (aa === null && ab === null) return a.seq - b.seq;
+            if (aa === null) return 1;
+            if (ab === null) return -1;
+            return ab - aa;
+          });
+        }
+
+        if (mode === 'p1_desc') {
+          return [...base].sort((a, b) => {
+            const pa = getMovieRatings(a.id).p1;
+            const pb = getMovieRatings(b.id).p1;
+            if (pa === null && pb === null) return a.seq - b.seq;
+            if (pa === null) return 1;
+            if (pb === null) return -1;
+            return pb - pa;
+          });
+        }
+
+        if (mode === 'p2_desc') {
+          return [...base].sort((a, b) => {
+            const pa = getMovieRatings(a.id).p2;
+            const pb = getMovieRatings(b.id).p2;
+            if (pa === null && pb === null) return a.seq - b.seq;
+            if (pa === null) return 1;
+            if (pb === null) return -1;
+            return pb - pa;
+          });
+        }
+
+        if (mode === 'diff_desc') {
+          return [...base].sort((a, b) => {
+            const da = getDiff(getMovieRatings(a.id));
+            const db = getDiff(getMovieRatings(b.id));
+            if (da === null && db === null) return a.seq - b.seq;
+            if (da === null) return 1;
+            if (db === null) return -1;
+            return db - da;
+          });
+        }
+
+        if (mode === 'date_desc') {
+          return [...base].sort((a, b) => {
+            const da = state.watchedDates[a.id] || '';
+            const db = state.watchedDates[b.id] || '';
+            if (!da && !db) return a.seq - b.seq;
+            if (!da) return 1;
+            if (!db) return -1;
+            return db.localeCompare(da);
+          });
+        }
+
+        if (mode === 'year_asc') {
+          return [...base].sort((a, b) => a.year - b.year || a.seq - b.seq);
+        }
+
+        return base;
+      }
+
+      function buildRatingSelectHTML(movieId, personKey, score, personName) {
+        const isP1 = personKey === 'p1';
+        let colorCls = 'bg-obsidian border-borderSubtle text-gray-400 hover:border-gray-500';
+        if (score !== null) {
+          if (isP1) {
+            colorCls = score >= 8
+              ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200 font-extrabold'
+              : (score >= 5 ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300 font-bold' : 'bg-rose-500/15 border-rose-500/40 text-rose-300 font-bold');
+          } else {
+            colorCls = score >= 8
+              ? 'bg-amber-500/20 border-amber-500/50 text-amber-200 font-extrabold'
+              : (score >= 5 ? 'bg-amber-500/10 border-amber-500/35 text-amber-300 font-bold' : 'bg-rose-500/15 border-rose-500/40 text-rose-300 font-bold');
+          }
+        }
+
+        const options = [`<option value="" class="bg-surface text-gray-400">—</option>`];
+        RATING_STEPS.forEach((step) => {
+          const selected = score === step ? 'selected' : '';
+          options.push(`<option value="${step}" ${selected} class="bg-surface text-gray-100">${formatScore(step)}</option>`);
+        });
+
+        return `
+          <select
+            data-rate-movie="${movieId}"
+            data-rate-person="${personKey}"
+            aria-label="${escapeHtml(personName)} puanı"
+            class="rating-select w-[74px] sm:w-[86px] h-9 rounded-lg border pl-2 text-xs cursor-pointer ${colorCls}"
+          >
+            ${options.join('')}
+          </select>
+        `;
+      }
+
+      // ============================================================
+      // 7. USER ACTIONS
+      // ============================================================
+      function toggleWatched(movieId) {
+        let nowWatched = false;
+        let nextDate = null;
+        if (state.watched.has(movieId)) {
+          state.watched.delete(movieId);
+          delete state.watchedDates[movieId];
+          nowWatched = false;
+          nextDate = null;
+        } else {
+          state.watched.add(movieId);
+          nextDate = state.watchedDates[movieId] || getTodayDateStr();
+          state.watchedDates[movieId] = nextDate;
+          nowWatched = true;
+        }
+        state.metaByMovie[movieId] = {
+          updatedAt: Date.now(),
+          updatedBy: getActiveIdentityName(),
+          updatedByUid: currentUser ? currentUser.uid : ''
+        };
+        renderAll();
+        syncMovieFields(movieId, { watched: nowWatched, watchedDate: nextDate });
+      }
+
+      function setRating(movieId, personKey, valueStr) {
+        const current = getMovieRatings(movieId);
+        const num = valueStr === '' ? null : Number(valueStr);
+        current[personKey] = Number.isNaN(num) ? null : num;
+        if (current.p1 === null && current.p2 === null) {
+          delete state.ratings[movieId];
+        } else {
+          state.ratings[movieId] = current;
+        }
+        state.metaByMovie[movieId] = {
+          updatedAt: Date.now(),
+          updatedBy: getActiveIdentityName(),
+          updatedByUid: currentUser ? currentUser.uid : ''
+        };
+        renderAll();
+        syncMovieFields(movieId, { [personKey]: current[personKey] });
+      }
+
+      function setMovieDate(movieId, dateStr) {
+        const clean = dateStr ? String(dateStr).trim() : null;
+        if (clean) state.watchedDates[movieId] = clean;
+        else delete state.watchedDates[movieId];
+        state.metaByMovie[movieId] = {
+          updatedAt: Date.now(),
+          updatedBy: getActiveIdentityName(),
+          updatedByUid: currentUser ? currentUser.uid : ''
+        };
+        syncMovieFields(movieId, { watchedDate: clean });
+      }
+
+      function setMovieNote(movieId, rawNote) {
+        const clean = String(rawNote || '').trim().slice(0, 280);
+        if (clean) state.notes[movieId] = clean;
+        else delete state.notes[movieId];
+        state.metaByMovie[movieId] = {
+          updatedAt: Date.now(),
+          updatedBy: getActiveIdentityName(),
+          updatedByUid: currentUser ? currentUser.uid : ''
+        };
+        syncMovieFields(movieId, { note: clean });
+      }
+
+      function togglePhaseWatched(phaseNum) {
+        const phaseMovies = MCU_MOVIES.filter((m) => m.phase === phaseNum);
+        const allWatched = phaseMovies.every((m) => state.watched.has(m.id));
+        const today = getTodayDateStr();
+        phaseMovies.forEach((m) => {
+          if (allWatched) {
+            state.watched.delete(m.id);
+            delete state.watchedDates[m.id];
+            syncMovieFields(m.id, { watched: false, watchedDate: null });
+          } else {
+            state.watched.add(m.id);
+            const dt = state.watchedDates[m.id] || today;
+            state.watchedDates[m.id] = dt;
+            syncMovieFields(m.id, { watched: true, watchedDate: dt });
+          }
+        });
+        renderAll();
+      }
+
+      // Reviewer Name Modal
+      function openNameModal(key) {
+        editingReviewerKey = key;
+        els.nameModalInput.value = state.names[key] || '';
+        els.nameModal.classList.remove('hidden');
+        els.nameModal.classList.add('flex');
+        setTimeout(() => els.nameModalInput.focus(), 50);
+      }
+
+      function closeNameModal() {
+        editingReviewerKey = null;
+        els.nameModal.classList.add('hidden');
+        els.nameModal.classList.remove('flex');
+      }
+
+      function saveReviewerName() {
+        if (!editingReviewerKey) return;
+        const cleaned = els.nameModalInput.value.trim().slice(0, 20);
+        if (cleaned) {
+          state.names[editingReviewerKey] = cleaned;
+          syncMetaFields({ names: state.names });
+          updatePresence();
+        }
+        closeNameModal();
+        renderAll();
+      }
+
+      // Movie Detail / Note / Poster Modal
+      function updateDetailPosterPreview(urlVal, movie) {
+        const art = getMovieArtMeta(movie.id);
+        const motifPath = MOTIF_PATHS[art.motif] || MOTIF_PATHS.avengers;
+        els.detailPosterWrap.style.background = `linear-gradient(145deg, ${art.c1}66, ${art.c2}99)`;
+        els.detailPosterFallback.innerHTML = `<svg viewBox="0 0 100 100" class="w-10 h-10 text-white/80" aria-hidden="true">${motifPath}</svg>`;
+
+        if (isSafeHttpUrl(urlVal)) {
+          els.detailPosterPreview.src = urlVal.trim();
+          els.detailPosterPreview.classList.remove('hidden');
+          els.detailPosterFallback.classList.add('hidden');
+        } else {
+          els.detailPosterPreview.removeAttribute('src');
+          els.detailPosterPreview.classList.add('hidden');
+          els.detailPosterFallback.classList.remove('hidden');
+        }
+      }
+
+      function openDetailModal(movieId) {
+        const movie = findMovieById(movieId);
+        if (!movie) return;
+        editingDetailMovieId = movieId;
+        els.detailModalTitle.textContent = movie.title;
+        const meta = [String(movie.year)];
+        if (movie.phase) meta.push(`Faz ${movie.phase}`);
+        if (movie.runtime) meta.push(`${movie.runtime} dk`);
+        if (movie.tag) meta.push(movie.tag);
+        els.detailModalSub.textContent = meta.join(' • ');
+
+        const mInfo = state.metaByMovie[movieId];
+        if (mInfo && (mInfo.updatedBy || mInfo.updatedAt)) {
+          els.detailUpdatedInfo.textContent = `Son güncelleme: ${mInfo.updatedBy || 'Bilinmiyor'}${mInfo.updatedAt ? ' • ' + formatTimestampTr(mInfo.updatedAt) : ''}`;
+        } else {
+          els.detailUpdatedInfo.textContent = 'Henüz not veya güncelleme kaydı yok.';
+        }
+
+        els.detailDateInput.value = state.watchedDates[movieId] || '';
+        els.detailNoteInput.value = state.notes[movieId] || '';
+        els.detailPosterInput.value = state.posterUrls[movieId] || '';
+        updateDetailPosterPreview(els.detailPosterInput.value, movie);
+
+        els.detailModal.classList.remove('hidden');
+        els.detailModal.classList.add('flex');
+      }
+
+      function closeDetailModal() {
+        editingDetailMovieId = null;
+        els.detailModal.classList.add('hidden');
+        els.detailModal.classList.remove('flex');
+      }
+
+      function saveDetailModal() {
+        if (!editingDetailMovieId) return;
+        const id = editingDetailMovieId;
+        const nextDate = els.detailDateInput.value.trim() || null;
+        const nextNote = els.detailNoteInput.value.trim().slice(0, 280);
+        const rawUrl = els.detailPosterInput.value.trim();
+        const nextUrl = isSafeHttpUrl(rawUrl) ? rawUrl : '';
+
+        if (nextDate) state.watchedDates[id] = nextDate;
+        else delete state.watchedDates[id];
+
+        if (nextNote) state.notes[id] = nextNote;
+        else delete state.notes[id];
+
+        if (nextUrl) state.posterUrls[id] = nextUrl;
+        else delete state.posterUrls[id];
+
+        state.metaByMovie[id] = {
+          updatedAt: Date.now(),
+          updatedBy: getActiveIdentityName(),
+          updatedByUid: currentUser ? currentUser.uid : ''
+        };
+
+        closeDetailModal();
+        renderAll();
+        syncMovieFields(id, {
+          watchedDate: nextDate,
+          note: nextNote,
+          posterUrl: nextUrl
+        });
+        showToast('Film notu ve detayları kaydedildi.');
+      }
+
+      // Reset Modal
+      function openResetModal() {
+        els.resetModal.classList.remove('hidden');
+        els.resetModal.classList.add('flex');
+      }
+
+      function closeResetModal() {
+        els.resetModal.classList.add('hidden');
+        els.resetModal.classList.remove('flex');
+      }
+
+      // CSV & JSON Exports / Import
+      function exportCsvExcel() {
+        const header = [
+          'Kategori',
+          'Faz',
+          'Sıra',
+          'Film (TR)',
+          'Orijinal Ad',
+          'Yıl',
+          'Süre (dk)',
+          'İzlendi',
+          'İzlenme Tarihi',
+          state.names.p1,
+          state.names.p2,
+          'Ortalama',
+          'Puan Farkı',
+          'Ortak Not'
+        ];
+        const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        const rows = [];
+
+        const appendList = (list, catName) => {
+          list.forEach((m, idx) => {
+            const r = getMovieRatings(m.id);
+            const avg = getAvg(r);
+            const diff = getDiff(r);
+            rows.push([
+              catName,
+              m.phase ? `Faz ${m.phase}` : 'Ekstra',
+              idx + 1,
+              m.title,
+              m.orig || '',
+              m.year,
+              m.runtime || '',
+              state.watched.has(m.id) ? 'Evet' : 'Hayır',
+              state.watchedDates[m.id] || '',
+              r.p1 !== null ? formatScore(r.p1).replace('.', ',') : '',
+              r.p2 !== null ? formatScore(r.p2).replace('.', ',') : '',
+              avg !== null ? avg.toFixed(1).replace('.', ',') : '',
+              diff !== null ? formatScore(diff).replace('.', ',') : '',
+              state.notes[m.id] || ''
+            ].map(escapeCsv).join(';'));
+          });
+        };
+
+        appendList(MCU_MOVIES, 'MCU');
+        appendList(EXTRA_MOVIES, 'Ekstra / Çoklu Evren');
+
+        const csvContent = '\uFEFF' + header.map(escapeCsv).join(';') + '\r\n' + rows.join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `marvel-film-takip-${getTodayDateStr()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Excel (CSV) tablosu indirildi.');
+      }
+
+      function exportJsonBackup() {
+        const data = {
+          app: 'Marvel Film Takip Listesi',
+          exportedAt: new Date().toISOString(),
+          watched: Array.from(state.watched),
+          ratings: state.ratings,
+          watchedDates: state.watchedDates,
+          notes: state.notes,
+          posterUrls: state.posterUrls,
+          names: state.names
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `marvel-yedek-${getTodayDateStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('JSON yedeği indirildi.');
+      }
+
+      function importJsonBackup(file) {
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result));
+            if (Array.isArray(parsed.watched)) {
+              state.watched = new Set(parsed.watched);
+            }
+            if (parsed.ratings && typeof parsed.ratings === 'object') {
+              state.ratings = parsed.ratings;
+            }
+            if (parsed.watchedDates && typeof parsed.watchedDates === 'object') {
+              state.watchedDates = parsed.watchedDates;
+            }
+            if (parsed.notes && typeof parsed.notes === 'object') {
+              state.notes = parsed.notes;
+            }
+            if (parsed.posterUrls && typeof parsed.posterUrls === 'object') {
+              state.posterUrls = parsed.posterUrls;
+            }
+            if (parsed.names && typeof parsed.names === 'object') {
+              if (typeof parsed.names.p1 === 'string' && parsed.names.p1.trim()) {
+                state.names.p1 = parsed.names.p1.trim().slice(0, 20);
+              }
+              if (typeof parsed.names.p2 === 'string' && parsed.names.p2.trim()) {
+                state.names.p2 = parsed.names.p2.trim().slice(0, 20);
+              }
+            }
+            renderAll();
+            saveLocalState();
+            await migrateLocalDataToCloud();
+            showToast('Yedek başarıyla içe aktarıldı!');
+          } catch (err) {
+            showToast('Geçersiz JSON yedek dosyası.');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // ============================================================
+      // 8. RENDER FUNCTIONS
+      // ============================================================
+      function renderDashboard() {
+        const list = getActiveMovies();
+        const total = list.length;
+        let watchedCount = 0;
+        let totalMinutes = 0;
+
+        list.forEach((m) => {
+          if (state.watched.has(m.id)) {
+            watchedCount++;
+            if (m.runtime) totalMinutes += m.runtime;
+          }
+        });
+
+        const pct = total > 0 ? Math.round((watchedCount / total) * 100) : 0;
+        const remaining = total - watchedCount;
+        const hours = Math.floor(totalMinutes / 60);
+        const mins = totalMinutes % 60;
+
+        els.progressCount.textContent = `${watchedCount} / ${total}`;
+        els.progressPercent.textContent = `%${pct}`;
+        els.progressBarFill.style.width = `${pct}%`;
+        els.remainingCount.textContent = String(remaining);
+        els.watchedHours.textContent = `${hours} sa ${mins} dk`;
+
+        // Up Next Card (uses release or chrono order regardless of rating sort)
+        const seqList = state.sortOrder === 'chrono' && state.activeTab === 'mcu'
+          ? [...list].sort((a, b) => (a.chrono || a.seq) - (b.chrono || b.seq))
+          : list;
+        const nextMovie = seqList.find((m) => !state.watched.has(m.id));
+
+        if (nextMovie) {
+          const art = getMovieArtMeta(nextMovie.id);
+          const nextImgs = getResolvedMovieImages(nextMovie.id);
+          const safeNextBg = isSafeHttpUrl(nextImgs.primary) ? escapeHtml(nextImgs.primary) : '';
+          const metaLine = [
+            String(nextMovie.year),
+            nextMovie.phase ? `Faz ${nextMovie.phase}` : nextMovie.tag,
+            nextMovie.runtime ? `${nextMovie.runtime} dk` : ''
+          ].filter(Boolean).join(' • ');
+
+          els.upNextCard.innerHTML = `
+            ${safeNextBg ? `<img src="${safeNextBg}" alt="" class="upnext-banner-bg" onerror="this.style.display='none'" />` : ''}
+            <div class="relative z-10 h-full flex flex-col justify-between gap-4">
+              <div class="flex items-start gap-3">
+                ${createMiniThumbHTML(nextMovie, 'w-14 h-20')}
+                <div class="min-w-0 flex-1 drop-shadow">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-0.5">Sıradaki Film</p>
+                  <h2 class="text-base sm:text-lg font-extrabold text-white leading-snug line-clamp-2">${escapeHtml(nextMovie.title)}</h2>
+                  <p class="text-xs text-gray-200/90 mt-1">${escapeHtml(metaLine)}</p>
+                </div>
+              </div>
+              <button
+                id="quickWatchNextBtn"
+                type="button"
+                class="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-emerald-600/95 hover:bg-emerald-500 active:scale-[0.99] transition-all shadow-lg shadow-emerald-950/60 flex items-center justify-center gap-2 backdrop-blur-sm"
+                style="border: 1px solid ${art.c1}55;"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                İzledim Olarak İşaretle
+              </button>
+            </div>
+          `;
+
+          const btn = document.getElementById('quickWatchNextBtn');
+          if (btn) {
+            btn.addEventListener('click', () => {
+              toggleWatched(nextMovie.id);
+              showToast(`"${nextMovie.title}" izlendi!`);
+            });
+          }
+        } else {
+          els.upNextCard.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center text-center py-4">
+              <div class="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mb-3">
+                <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              </div>
+              <h2 class="text-base sm:text-lg font-extrabold text-emerald-300">Tebrikler! Tüm Liste Bitti</h2>
+              <p class="text-xs text-gray-400 mt-1">Bu sekmedeki bütün filmleri tamamladınız.</p>
+            </div>
+          `;
+        }
+
+        // Couple Rating Stats
+        let sum1 = 0, cnt1 = 0;
+        let sum2 = 0, cnt2 = 0;
+        let topCommon = null;
+        let maxDiff = null;
+        let commonCount = 0;
+        let diffSum = 0;
+
+        list.forEach((m) => {
+          const r = getMovieRatings(m.id);
+          if (r.p1 !== null) { sum1 += r.p1; cnt1++; }
+          if (r.p2 !== null) { sum2 += r.p2; cnt2++; }
+          if (r.p1 !== null && r.p2 !== null) {
+            const avg = (r.p1 + r.p2) / 2;
+            const diff = Math.abs(r.p1 - r.p2);
+            commonCount++;
+            diffSum += diff;
+            if (!topCommon || avg > topCommon.avg) {
+              topCommon = { title: m.title, avg };
+            }
+            if (!maxDiff || diff > maxDiff.diff) {
+              maxDiff = { title: m.title, diff, p1: r.p1, p2: r.p2 };
+            }
+          }
+        });
+
+        els.statAvg1.textContent = cnt1 > 0 ? (sum1 / cnt1).toFixed(1) : '—';
+        els.statCount1.textContent = `${cnt1} puan`;
+        els.statAvg2.textContent = cnt2 > 0 ? (sum2 / cnt2).toFixed(1) : '—';
+        els.statCount2.textContent = `${cnt2} puan`;
+
+        if (topCommon) {
+          const harmony = Math.max(0, Math.round(100 - (diffSum / commonCount) * 10));
+          els.statTopCommon.textContent = topCommon.title;
+          els.statTopCommonSub.textContent = `Ort: ${topCommon.avg.toFixed(1)} • Uyum: %${harmony}`;
+        } else {
+          els.statTopCommon.textContent = '—';
+          els.statTopCommonSub.textContent = 'Henüz ortak puan yok';
+        }
+
+        if (maxDiff) {
+          els.statMaxDiff.textContent = maxDiff.title;
+          els.statMaxDiffSub.textContent = `Fark: ${formatScore(maxDiff.diff)} (${formatScore(maxDiff.p1)} - ${formatScore(maxDiff.p2)})`;
+        } else {
+          els.statMaxDiff.textContent = '—';
+          els.statMaxDiffSub.textContent = 'Henüz ortak puan yok';
+        }
+      }
+
+      function renderControls() {
+        // Tabs
+        const isMcu = state.activeTab === 'mcu';
+        els.tabMcu.className = isMcu
+          ? 'flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-marvelRed text-white shadow'
+          : 'flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-400 hover:text-white';
+        els.tabExtra.className = !isMcu
+          ? 'flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-marvelRed text-white shadow'
+          : 'flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-400 hover:text-white';
+
+        // Dynamic Reviewer Names
+        els.colName1.textContent = state.names.p1;
+        els.colName2.textContent = state.names.p2;
+        els.identityP1Btn.textContent = state.names.p1;
+        els.identityP2Btn.textContent = state.names.p2;
+        els.sortOptP1.textContent = `${state.names.p1}'a Göre`;
+        els.sortOptP2.textContent = `${state.names.p2}'a Göre`;
+        els.statName1Label.textContent = `${state.names.p1} Ortalaması`;
+        els.statName2Label.textContent = `${state.names.p2} Ortalaması`;
+        els.sortSelect.value = state.sortOrder;
+
+        // Identity Switcher
+        els.identityP1Btn.className = state.identity === 'p1'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-gray-400 hover:text-white border border-transparent';
+        els.identityP2Btn.className = state.identity === 'p2'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-gray-400 hover:text-white border border-transparent';
+
+        // View Mode Switcher
+        const isExcel = state.viewMode === 'excel';
+        els.viewCardsBtn.className = !isExcel
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-marvelRed/90 text-white shadow'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-gray-400 hover:text-white';
+        els.viewExcelBtn.className = isExcel
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-emerald-600/90 text-white shadow'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-gray-400 hover:text-white';
+        els.columnHeaderBar.classList.toggle('hidden', isExcel);
+        // Backdrop Art Mode Switcher (Kahraman / Afiş / Yok)
+        state.showArt = state.artMode !== 'off';
+        document.body.classList.toggle('art-disabled', !state.showArt);
+        const setArtBtnCls = (active, colorCls) => active
+          ? `px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all shadow ${colorCls}`
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-gray-400 hover:text-white';
+        els.artModeHeroBtn.className = setArtBtnCls(state.artMode === 'hero', 'bg-red-600 text-white');
+        els.artModePosterBtn.className = setArtBtnCls(state.artMode === 'poster', 'bg-indigo-600 text-white');
+        els.artModeOffBtn.className = setArtBtnCls(state.artMode === 'off', 'bg-gray-600 text-white');
+
+        // Filter Pills
+        els.filterPills.forEach((pill) => {
+          const isActive = pill.dataset.filter === state.filter;
+          pill.className = isActive
+            ? 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors bg-emerald-500/20 text-emerald-300 border-emerald-500/45'
+            : 'filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors bg-obsidian text-gray-400 border-borderSubtle hover:text-white hover:border-gray-500';
+        });
+      }
+
+      function createMovieCardHTML(movie) {
+        const isWatched = state.watched.has(movie.id);
+        const showOrig = movie.orig && movie.orig.toLowerCase() !== movie.title.toLowerCase();
+        const showTimeline = state.activeTab === 'mcu' && state.sortOrder === 'chrono' && movie.timeline;
+        const r = getMovieRatings(movie.id);
+        const hasBoth = r.p1 !== null && r.p2 !== null;
+        const avgBoth = hasBoth ? (r.p1 + r.p2) / 2 : null;
+        const diffBoth = hasBoth ? Math.abs(r.p1 - r.p2) : null;
+        const noteText = state.notes[movie.id] || '';
+        const watchDate = state.watchedDates[movie.id] || '';
+        const isFlashing = flashingMovieIds.has(movie.id);
+        const { primary: cardImgUrl } = getResolvedMovieImages(movie.id);
+        const hasHeroPhoto = state.artMode !== 'off' && isSafeHttpUrl(cardImgUrl);
+
+        return `
+          <div
+            role="checkbox"
+            tabindex="0"
+            aria-checked="${isWatched}"
+            data-movie-id="${movie.id}"
+            class="movie-card ${isWatched ? 'is-watched' : ''} ${hasHeroPhoto ? 'has-hero-photo' : ''} ${isFlashing ? 'remote-flash' : ''} group cursor-pointer select-none rounded-xl px-3 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
+          >
+            ${createArtBackgroundHTML(movie)}
+
+            <!-- Left: Checkbox + Seq + Info -->
+            <div class="relative z-10 flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+              <div class="check-circle w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shrink-0">
+                <svg class="check-svg w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              </div>
+
+              <span class="seq-badge hidden sm:flex w-8 h-8 rounded-lg bg-obsidian/90 border border-borderSubtle text-gray-400 text-xs font-bold items-center justify-center shrink-0 transition-colors">
+                ${padNumber(movie.seq)}
+              </span>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="movie-title text-sm sm:text-base font-bold text-gray-100 leading-snug transition-colors">
+                    ${escapeHtml(movie.title)}
+                  </h3>
+                  ${movie.tag ? `
+                    <span class="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/25 whitespace-nowrap">
+                      ${escapeHtml(movie.tag)}
+                    </span>
+                  ` : ''}
+                  <span class="watched-pill hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">
+                    İzlendi
+                  </span>
+                </div>
+
+                <div class="flex items-center flex-wrap gap-x-2 gap-y-1 mt-0.5">
+                  ${showOrig ? `<span class="movie-subtitle text-[11px] sm:text-xs text-gray-400 truncate max-w-[180px] sm:max-w-xs">${escapeHtml(movie.orig)}</span>` : ''}
+                  <span class="text-[11px] sm:text-xs font-medium text-gray-400">${movie.year}</span>
+                  ${movie.runtime ? `<span class="text-[11px] sm:text-xs text-gray-400">• ${movie.runtime} dk</span>` : ''}
+                  ${watchDate ? `<span class="text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300/90 border border-emerald-500/25">${formatShortDate(watchDate)}</span>` : ''}
+                  ${showTimeline ? `
+                    <span class="text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                      ${escapeHtml(movie.timeline)}
+                    </span>
+                  ` : ''}
+                  ${hasBoth ? `
+                    <span class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      Ort: ${avgBoth.toFixed(1)}
+                    </span>
+                  ` : ''}
+                  ${hasBoth && diffBoth >= 3 ? `
+                    <span class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                      Fark: ${formatScore(diffBoth)}
+                    </span>
+                  ` : ''}
+                </div>
+
+                ${noteText ? `
+                  <p class="mt-1 text-[11px] text-sky-200/85 line-clamp-1">
+                    “${escapeHtml(noteText)}”
+                  </p>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Right: Note Button + 2 Independent Rating Selects -->
+            <div class="relative z-10 rating-zone flex items-center justify-end gap-1.5 sm:gap-2.5 shrink-0 pl-8 sm:pl-0">
+              <button
+                type="button"
+                data-detail-movie="${movie.id}"
+                title="Not, tarih ve arka plan görseli düzenle"
+                class="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${noteText
+                  ? 'bg-sky-500/20 border-sky-500/45 text-sky-300 hover:bg-sky-500/30'
+                  : 'bg-obsidian/85 border-borderSubtle text-gray-400 hover:text-white hover:border-gray-500'}"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </button>
+              ${buildRatingSelectHTML(movie.id, 'p1', r.p1, state.names.p1)}
+              ${buildRatingSelectHTML(movie.id, 'p2', r.p2, state.names.p2)}
+            </div>
+          </div>
+        `;
+      }
+
+      function createExcelRowHTML(movie) {
+        const isWatched = state.watched.has(movie.id);
+        const r = getMovieRatings(movie.id);
+        const hasBoth = r.p1 !== null && r.p2 !== null;
+        const avg = hasBoth ? (r.p1 + r.p2) / 2 : (r.p1 !== null ? r.p1 : r.p2);
+        const diff = hasBoth ? Math.abs(r.p1 - r.p2) : null;
+        const watchDate = state.watchedDates[movie.id] || '';
+        const noteText = state.notes[movie.id] || '';
+        const isFlashing = flashingMovieIds.has(movie.id);
+        const avgCls = avg === null
+          ? 'text-gray-500'
+          : (avg >= 8 ? 'text-emerald-300 font-extrabold' : (avg >= 5 ? 'text-amber-300 font-bold' : 'text-rose-300 font-bold'));
+        const diffCls = diff === null
+          ? 'text-gray-600'
+          : (diff <= 0.5 ? 'text-emerald-300 font-bold' : (diff >= 3 ? 'text-rose-300 font-bold' : 'text-gray-300'));
+
+        return `
+          <tr data-excel-row="${movie.id}" class="excel-row ${isWatched ? 'is-watched' : ''} ${isFlashing ? 'remote-flash' : ''}">
+            <td class="text-center font-mono text-xs text-gray-400 w-10">${padNumber(movie.seq)}</td>
+            <td class="min-w-[230px]">
+              <div class="flex items-center gap-2.5">
+                ${createMiniThumbHTML(movie)}
+                <div class="min-w-0">
+                  <div class="excel-title font-bold text-gray-100 leading-snug">${escapeHtml(movie.title)}</div>
+                  <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-gray-400">
+                    ${movie.phase ? `<span>Faz ${movie.phase}</span>` : ''}
+                    ${movie.tag ? `<span class="text-amber-300/90">${escapeHtml(movie.tag)}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td class="text-center text-xs text-gray-300 whitespace-nowrap w-20">
+              <div class="font-semibold">${movie.year}</div>
+              <div class="text-[10px] text-gray-500">${movie.runtime ? movie.runtime + ' dk' : '—'}</div>
+            </td>
+            <td class="text-center w-16">
+              <button
+                type="button"
+                data-toggle-watch="${movie.id}"
+                aria-label="İzlendi işaretle"
+                class="w-7 h-7 mx-auto rounded-lg border-2 flex items-center justify-center transition-all ${isWatched
+                  ? 'bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-900/40'
+                  : 'bg-obsidian border-gray-600 text-transparent hover:border-gray-400'}"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              </button>
+            </td>
+            <td class="text-center w-[94px]">
+              ${buildRatingSelectHTML(movie.id, 'p1', r.p1, state.names.p1)}
+            </td>
+            <td class="text-center w-[94px]">
+              ${buildRatingSelectHTML(movie.id, 'p2', r.p2, state.names.p2)}
+            </td>
+            <td class="text-center text-xs w-14 ${avgCls}">
+              ${avg !== null ? avg.toFixed(1) : '—'}
+            </td>
+            <td class="text-center text-xs w-14 ${diffCls}">
+              ${diff !== null ? formatScore(diff) : '—'}
+            </td>
+            <td class="w-[138px]">
+              <input
+                type="date"
+                data-date-movie="${movie.id}"
+                value="${escapeHtml(watchDate)}"
+                aria-label="İzlenme tarihi"
+                class="excel-cell-input excel-date-input w-full px-1.5 py-1.5 text-[11px] font-medium"
+              />
+            </td>
+            <td class="min-w-[190px]">
+              <div class="flex items-center gap-1">
+                <input
+                  type="text"
+                  data-note-movie="${movie.id}"
+                  value="${escapeHtml(noteText)}"
+                  maxlength="280"
+                  placeholder="Not ekle..."
+                  class="excel-cell-input w-full px-2 py-1.5 text-xs placeholder-gray-600"
+                />
+                <button
+                  type="button"
+                  data-detail-movie="${movie.id}"
+                  title="Detay & afiş bağlantısı"
+                  class="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-surfaceHover transition-colors shrink-0"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }
+
+      function renderExcelView(filtered) {
+        const groupedByPhase = state.activeTab === 'mcu' && state.sortOrder === 'release';
+        let bodyHtml = '';
+
+        if (groupedByPhase) {
+          [1, 2, 3, 4, 5, 6].forEach((phaseNum) => {
+            const phaseFiltered = filtered.filter((m) => m.phase === phaseNum);
+            if (phaseFiltered.length === 0) return;
+            const phaseAll = MCU_MOVIES.filter((m) => m.phase === phaseNum);
+            const phaseWatched = phaseAll.filter((m) => state.watched.has(m.id)).length;
+            const allDone = phaseWatched === phaseAll.length;
+            bodyHtml += `
+              <tr class="excel-phase-row">
+                <td colspan="10">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <span class="font-extrabold text-sm text-white">Faz ${phaseNum}</span>
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${allDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35' : 'bg-surface text-gray-300 border border-borderSubtle'}">
+                        ${phaseWatched} / ${phaseAll.length}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      data-phase-toggle="${phaseNum}"
+                      class="text-[11px] font-semibold px-2 py-1 rounded-lg border transition-colors ${allDone
+                        ? 'text-gray-300 bg-surface border-borderSubtle hover:bg-surfaceHover'
+                        : 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20'}"
+                    >
+                      ${allDone ? 'Geri Al' : 'Fazı Tamamla'}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              ${phaseFiltered.map(createExcelRowHTML).join('')}
+            `;
+          });
+        } else {
+          bodyHtml = filtered.map(createExcelRowHTML).join('');
+        }
+
+        return `
+          <div class="excel-wrapper">
+            <table class="excel-table">
+              <thead>
+                <tr>
+                  <th class="text-center">#</th>
+                  <th class="text-left">Film</th>
+                  <th class="text-center">Yıl</th>
+                  <th class="text-center">Tik</th>
+                  <th class="text-center text-emerald-300 cursor-pointer hover:underline" data-edit-name="p1" title="İsmi düzenle">${escapeHtml(state.names.p1)}</th>
+                  <th class="text-center text-amber-300 cursor-pointer hover:underline" data-edit-name="p2" title="İsmi düzenle">${escapeHtml(state.names.p2)}</th>
+                  <th class="text-center">Ort.</th>
+                  <th class="text-center">Fark</th>
+                  <th class="text-left">Tarih</th>
+                  <th class="text-left">Ortak Not</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${bodyHtml}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderMovieList() {
+        const activeEl = document.activeElement;
+        let savedFocus = null;
+        if (activeEl && activeEl.dataset && activeEl.dataset.noteMovie) {
+          savedFocus = {
+            movieId: activeEl.dataset.noteMovie,
+            value: activeEl.value,
+            start: activeEl.selectionStart,
+            end: activeEl.selectionEnd
+          };
+        }
+
+        const allActive = getOrderedActiveMovies();
+        const query = state.searchQuery.trim().toLowerCase();
+
+        const filtered = allActive.filter((m) => {
+          const isWatched = state.watched.has(m.id);
+          const r = getMovieRatings(m.id);
+          const isRated = r.p1 !== null || r.p2 !== null;
+
+          if (state.filter === 'watched' && !isWatched) return false;
+          if (state.filter === 'unwatched' && isWatched) return false;
+          if (state.filter === 'rated' && !isRated) return false;
+          if (state.filter === 'unrated' && isRated) return false;
+
+          if (query) {
+            const haystack = `${m.title} ${m.orig || ''} ${m.year} ${m.tag || ''} ${state.notes[m.id] || ''}`.toLowerCase();
+            if (!haystack.includes(query)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          els.movieListContainer.innerHTML = `
+            <div class="bg-surface border border-borderSubtle rounded-2xl p-10 text-center">
+              <p class="text-base font-semibold text-gray-300">Aramana veya filtrene uygun film bulunamadı.</p>
+              <p class="text-sm text-gray-500 mt-1">Filtreleri temizleyip tekrar deneyebilirsin.</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.viewMode === 'excel') {
+          els.movieListContainer.innerHTML = renderExcelView(filtered);
+          if (savedFocus) {
+            const restored = els.movieListContainer.querySelector(`[data-note-movie="${savedFocus.movieId}"]`);
+            if (restored) {
+              restored.value = savedFocus.value;
+              restored.focus();
+              try {
+                restored.setSelectionRange(savedFocus.start, savedFocus.end);
+              } catch (err) {
+                // ignore cursor restore failure
+              }
+            }
+          }
+          return;
+        }
+
+        // Card View grouped by Phase when in MCU Release Order
+        if (state.activeTab === 'mcu' && state.sortOrder === 'release') {
+          let html = '';
+          [1, 2, 3, 4, 5, 6].forEach((phaseNum) => {
+            const phaseFiltered = filtered.filter((m) => m.phase === phaseNum);
+            if (phaseFiltered.length === 0) return;
+            const phaseAll = MCU_MOVIES.filter((m) => m.phase === phaseNum);
+            const phaseWatched = phaseAll.filter((m) => state.watched.has(m.id)).length;
+            const allDone = phaseWatched === phaseAll.length;
+
+            html += `
+              <section class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2 px-1">
+                  <div class="flex items-center gap-2.5">
+                    <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Faz ${phaseNum}</h2>
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${allDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35' : 'bg-surface text-gray-300 border border-borderSubtle'}">
+                      ${phaseWatched} / ${phaseAll.length}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    data-phase-toggle="${phaseNum}"
+                    class="text-xs font-semibold px-2.5 py-1 rounded-lg border transition-colors ${allDone
+                      ? 'text-gray-300 bg-surface border-borderSubtle hover:bg-surfaceHover'
+                      : 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20'}"
+                  >
+                    ${allDone ? 'Geri Al' : 'Fazı Tamamla'}
+                  </button>
+                </div>
+                <div class="space-y-2">
+                  ${phaseFiltered.map(createMovieCardHTML).join('')}
+                </div>
+              </section>
+            `;
+          });
+          els.movieListContainer.innerHTML = html;
+          return;
+        }
+
+        // Flat list heading for Chrono / Sorted / Extra views
+        const titleMap = {
+          chrono: 'MCU Kronolojik Zaman Çizelgesi',
+          avg_desc: 'En Yüksek Ortalamaya Göre',
+          p1_desc: `${state.names.p1} Puanına Göre`,
+          p2_desc: `${state.names.p2} Puanına Göre`,
+          diff_desc: 'En Büyük Puan Farkına Göre',
+          date_desc: 'En Son İzlenen Filmler',
+          year_asc: 'Yıla Göre Sıralama',
+          release: 'Ekstra / Çoklu Evren Filmleri (Çıkış Sırası)'
+        };
+        const heading = titleMap[state.sortOrder] || 'Filmler';
+
+        els.movieListContainer.innerHTML = `
+          <section class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 px-1">
+              <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">${escapeHtml(heading)}</h2>
+              <span class="text-xs font-semibold text-gray-400">${filtered.length} film</span>
+            </div>
+            <div class="space-y-2">
+              ${filtered.map(createMovieCardHTML).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderAll() {
+        renderDashboard();
+        renderControls();
+        renderMovieList();
+      }
+
+      // ============================================================
+      // 9. EVENT LISTENERS
+      // ============================================================
+      // Install App / PWA Events
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (els.nativeInstallSection) {
+          els.nativeInstallSection.classList.remove('hidden');
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (els.installAppBtnText) {
+          els.installAppBtnText.textContent = 'Yüklendi ✓';
+        }
+        closeInstallModal();
+        showToast('Uygulama ana ekranınıza eklendi!');
+      });
+
+      els.installAppBtn.addEventListener('click', openInstallModal);
+      els.closeInstallXBtn.addEventListener('click', closeInstallModal);
+      els.closeInstallBtn.addEventListener('click', closeInstallModal);
+      els.installModal.addEventListener('click', (e) => {
+        if (e.target === els.installModal) closeInstallModal();
+      });
+      els.osTabIos.addEventListener('click', () => switchInstallOsTab('ios'));
+      els.osTabAndroid.addEventListener('click', () => switchInstallOsTab('android'));
+      els.copyPageUrlBtn.addEventListener('click', () => {
+        copyTextSafe(window.location.href, 'Sayfa bağlantısı kopyalandı!');
+      });
+      els.triggerNativeInstallBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Kurulum başlatıldı!');
+        }
+        deferredInstallPrompt = null;
+        els.nativeInstallSection.classList.add('hidden');
+      });
+
+      // Copy Session ID
+      els.copyUserIdBtn.addEventListener('click', () => {
+        const idText = els.fullUserIdDisplay.textContent;
+        if (idText && idText !== '—') {
+          copyTextSafe(idText, 'Oturum ID kopyalandı.');
+        }
+      });
+
+      // List delegation (Cards & Excel Table)
+      els.movieListContainer.addEventListener('click', (e) => {
+        const editNameEl = e.target.closest('[data-edit-name]');
+        if (editNameEl) {
+          e.stopPropagation();
+          openNameModal(editNameEl.dataset.editName);
+          return;
+        }
+        const detailBtn = e.target.closest('[data-detail-movie]');
+        if (detailBtn) {
+          e.stopPropagation();
+          openDetailModal(detailBtn.dataset.detailMovie);
+          return;
+        }
+        const excelWatchBtn = e.target.closest('[data-toggle-watch]');
+        if (excelWatchBtn) {
+          e.stopPropagation();
+          toggleWatched(excelWatchBtn.dataset.toggleWatch);
+          return;
+        }
+        if (e.target.closest('.rating-zone') || e.target.closest('select') || e.target.closest('input') || e.target.closest('textarea')) {
+          e.stopPropagation();
+          return;
+        }
+        const phaseBtn = e.target.closest('[data-phase-toggle]');
+        if (phaseBtn) {
+          togglePhaseWatched(Number(phaseBtn.dataset.phaseToggle));
+          return;
+        }
+        const card = e.target.closest('[data-movie-id]');
+        if (card) {
+          toggleWatched(card.dataset.movieId);
+        }
+      });
+
+      els.movieListContainer.addEventListener('change', (e) => {
+        const sel = e.target.closest('[data-rate-movie]');
+        if (sel) {
+          e.stopPropagation();
+          setRating(sel.dataset.rateMovie, sel.dataset.ratePerson, sel.value);
+          return;
+        }
+        const dateInp = e.target.closest('[data-date-movie]');
+        if (dateInp) {
+          e.stopPropagation();
+          setMovieDate(dateInp.dataset.dateMovie, dateInp.value);
+          return;
+        }
+        const noteInp = e.target.closest('[data-note-movie]');
+        if (noteInp) {
+          e.stopPropagation();
+          setMovieNote(noteInp.dataset.noteMovie, noteInp.value);
+          showToast('Not kaydedildi.');
+        }
+      });
+
+      els.movieListContainer.addEventListener('keydown', (e) => {
+        if (e.target.closest('[data-note-movie]') && e.key === 'Enter') {
+          e.preventDefault();
+          e.target.blur();
+          return;
+        }
+        if (e.target.closest('select') || e.target.closest('input') || e.target.closest('textarea') || e.target.closest('button')) return;
+        if (e.key === ' ' || e.key === 'Enter') {
+          const card = e.target.closest('[data-movie-id]');
+          if (card) {
+            e.preventDefault();
+            toggleWatched(card.dataset.movieId);
+          }
+        }
+      });
+
+      // Column Header Name Edit Buttons
+      document.querySelectorAll('[data-edit-name]').forEach((btn) => {
+        btn.addEventListener('click', () => openNameModal(btn.dataset.editName));
+      });
+
+      // Identity Switcher
+      els.identityP1Btn.addEventListener('click', () => {
+        state.identity = 'p1';
+        renderControls();
+        updatePresence();
+      });
+      els.identityP2Btn.addEventListener('click', () => {
+        state.identity = 'p2';
+        renderControls();
+        updatePresence();
+      });
+
+      // Tabs, View Mode & Backdrop Art Toggle
+      els.tabMcu.addEventListener('click', () => {
+        state.activeTab = 'mcu';
+        renderAll();
+      });
+      els.tabExtra.addEventListener('click', () => {
+        state.activeTab = 'extra';
+        renderAll();
+      });
+      els.viewCardsBtn.addEventListener('click', () => {
+        state.viewMode = 'cards';
+        renderAll();
+      });
+      els.viewExcelBtn.addEventListener('click', () => {
+        state.viewMode = 'excel';
+        renderAll();
+      });
+      els.artModeHeroBtn.addEventListener('click', () => {
+        state.artMode = 'hero';
+        state.showArt = true;
+        renderAll();
+      });
+      els.artModePosterBtn.addEventListener('click', () => {
+        state.artMode = 'poster';
+        state.showArt = true;
+        renderAll();
+      });
+      els.artModeOffBtn.addEventListener('click', () => {
+        state.artMode = 'off';
+        state.showArt = false;
+        renderAll();
+      });
+
+      // Filters, Search, Sort
+      els.filterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.filter = pill.dataset.filter;
+          renderAll();
+        });
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderMovieList();
+      });
+
+      els.sortSelect.addEventListener('change', (e) => {
+        state.sortOrder = e.target.value;
+        renderAll();
+      });
+
+      // Name Modal Events
+      els.cancelNameBtn.addEventListener('click', closeNameModal);
+      els.saveNameBtn.addEventListener('click', saveReviewerName);
+      els.nameModalInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveReviewerName();
+      });
+      els.nameModal.addEventListener('click', (e) => {
+        if (e.target === els.nameModal) closeNameModal();
+      });
+
+      // Detail Modal Events
+      els.closeDetailXBtn.addEventListener('click', closeDetailModal);
+      els.cancelDetailBtn.addEventListener('click', closeDetailModal);
+      els.saveDetailBtn.addEventListener('click', saveDetailModal);
+      els.detailModal.addEventListener('click', (e) => {
+        if (e.target === els.detailModal) closeDetailModal();
+      });
+      els.detailPosterInput.addEventListener('input', () => {
+        if (!editingDetailMovieId) return;
+        const movie = findMovieById(editingDetailMovieId);
+        if (movie) updateDetailPosterPreview(els.detailPosterInput.value, movie);
+      });
+
+      // Export CSV / Backup JSON / Import JSON
+      els.exportCsvBtn.addEventListener('click', exportCsvExcel);
+      els.exportBtn.addEventListener('click', exportJsonBackup);
+      els.importBtn.addEventListener('click', () => els.importFileInput.click());
+      els.importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importJsonBackup(file);
+        e.target.value = '';
+      });
+
+      // Reset Modal Events
+      els.resetBtn.addEventListener('click', openResetModal);
+      els.cancelResetBtn.addEventListener('click', closeResetModal);
+      els.resetModal.addEventListener('click', (e) => {
+        if (e.target === els.resetModal) closeResetModal();
+      });
+
+      els.confirmResetTabBtn.addEventListener('click', () => {
+        const list = getActiveMovies();
+        list.forEach((m) => {
+          clearLocalMovieData(m.id);
+          deleteCloudMovieDoc(m.id);
+        });
+        closeResetModal();
+        renderAll();
+        showToast('Bu sekmedeki veriler sıfırlandı.');
+      });
+
+      els.confirmResetAllBtn.addEventListener('click', () => {
+        const allIds = [...MCU_MOVIES, ...EXTRA_MOVIES].map((m) => m.id);
+        state.watched.clear();
+        state.ratings = {};
+        state.watchedDates = {};
+        state.notes = {};
+        state.posterUrls = {};
+        state.metaByMovie = {};
+        allIds.forEach((id) => deleteCloudMovieDoc(id));
+        closeResetModal();
+        renderAll();
+        showToast('Tüm veriler sıfırlandı.');
+      });
+
+      // Global Escape key closes open modals
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!els.resetModal.classList.contains('hidden')) closeResetModal();
+          if (!els.nameModal.classList.contains('hidden')) closeNameModal();
+          if (!els.detailModal.classList.contains('hidden')) closeDetailModal();
+          if (!els.installModal.classList.contains('hidden')) closeInstallModal();
+        }
+      });
+
+      // ============================================================
+      // 10. INITIALIZE APP
+      // ============================================================
+      window.addEventListener('load', () => {
+        setupPwaAssets();
+      });
+
+      readLegacyStateOnce();
+      renderAll();
+      loadSuperheroPortraits();
+
+      if (window.__MARVEL_CLOUD_SDK) {
+        initCloudSync();
+      } else {
+        window.addEventListener('marvel-cloud-sdk-ready', initCloudSync, { once: true });
+        window.addEventListener('marvel-cloud-sdk-error', () => {
+          setCloudStatus('offline', 'Oturum Modu (Bağlantı yok)');
+        }, { once: true });
+      }
+    })();
+  </script>
+</body>
+</html>
